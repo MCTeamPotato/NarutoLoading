@@ -12,7 +12,6 @@ import me.kall.narutoloading.config.NarutoSettings;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.client.WallManager;
 import me.kall.narutoloading.wall.client.WallTV;
-import me.kall.narutoloading.wall.client.light.WallLightHook;
 import me.kall.narutoloading.wall.geometry.WallGeometry;
 import me.kall.narutoui.mui.choice.MuiOption;
 import me.kall.narutoui.mui.screen.MuiDialog;
@@ -103,10 +102,7 @@ final class WallsPage implements SettingsPageBuilder {
                             .toggle("narutoloading.walls.light", "narutoloading.walls.light.desc", () -> this.pendingLight, value -> {
                                 this.pendingLight = value;
                                 this.markDirty();
-                            })
-                            .enabledWhen(WallLightHook::active);
-
-                    if (!WallLightHook.active()) section.note("narutoloading.walls.light.unavailable", "narutoloading.walls.light.unavailable.desc");
+                            });
                 });
 
                 page.section("narutoloading.walls.section.actions", section -> section
@@ -120,8 +116,7 @@ final class WallsPage implements SettingsPageBuilder {
                         .number("narutoloading.walls.width", "narutoloading.walls.width.desc", 16, 3840, () -> this.screen.settings().get(NarutoSettings.WORLD_MAX_WIDTH), value -> this.screen.set(NarutoSettings.WORLD_MAX_WIDTH, value))
                         .number("narutoloading.walls.height", "narutoloading.walls.height.desc", 16, 2160, () -> this.screen.settings().get(NarutoSettings.WORLD_MAX_HEIGHT), value -> this.screen.set(NarutoSettings.WORLD_MAX_HEIGHT, value))
                         .toggle("narutoloading.walls.cullFaces", "narutoloading.walls.cullFaces.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_CULL_FACES), value -> this.screen.set(NarutoSettings.WORLD_CULL_FACES, value))
-                        .toggle("narutoloading.walls.lightEnabled", "narutoloading.walls.lightEnabled.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_LIGHT_ENABLED), value -> this.screen.set(NarutoSettings.WORLD_LIGHT_ENABLED, value))
-                        .enabledWhen(WallLightHook::active));
+                        .toggle("narutoloading.walls.lightEnabled", "narutoloading.walls.lightEnabled.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_LIGHT_ENABLED), value -> this.screen.set(NarutoSettings.WORLD_LIGHT_ENABLED, value)));
 
         page.collapsibleCard("narutoloading.walls.performance", "narutoloading.walls.section.performance", "narutoloading.walls.performance.summary", false, null, section -> section
                         .number("narutoloading.walls.distance", "narutoloading.walls.distance.desc", 4, 256, () -> this.screen.settings().get(NarutoSettings.WORLD_ACTIVE_DISTANCE), value -> this.screen.set(NarutoSettings.WORLD_ACTIVE_DISTANCE, value))

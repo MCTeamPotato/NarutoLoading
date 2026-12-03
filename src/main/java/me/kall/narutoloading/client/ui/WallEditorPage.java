@@ -10,7 +10,6 @@ import me.kall.narutoloading.network.message.WallUpdateMessage;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.client.WallManager;
 import me.kall.narutoloading.wall.client.WallTV;
-import me.kall.narutoloading.wall.client.light.WallLightHook;
 import me.kall.narutoui.mui.choice.MuiOption;
 import me.kall.narutoui.mui.screen.MuiDialog;
 import me.kall.narutoui.mui.screen.MuiScreenHost;
@@ -75,10 +74,7 @@ final class WallEditorPage implements SettingsPageBuilder {
                             .toggle("narutoloading.wall.light", "narutoloading.wall.light.desc", () -> this.light, value -> {
                                 this.light = value;
                                 this.markDirty();
-                            })
-                            .enabledWhen(WallLightHook::active);
-
-                    if (!WallLightHook.active()) section.note("narutoloading.wall.light.unavailable", "narutoloading.wall.light.unavailable.desc");
+                            });
                 })
                 .section("narutoloading.wall.section.actions", section -> section
                         .button("narutoloading.wall.restart", true, this::restart)

@@ -19,7 +19,7 @@
     "fade.MixinGuiGraphics",
     "fade.MixinStringRenderOutput",
     "fade.MixinUIManager",
-    "light.MixinBlockState",
+    "light.MixinBlockLightEngine",
     "substitution.MixinAbstractSelectionList",
     "substitution.MixinCreateWorldScreen",
     "substitution.MixinForgeLoadingOverlay",

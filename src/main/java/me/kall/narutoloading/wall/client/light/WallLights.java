@@ -37,16 +37,16 @@ public final class WallLights {
 
     private WallLights() {}
 
-    public static int emissionAt(@Nullable BlockGetter level, @Nullable BlockPos pos) {
-        if (!any || pos == null || !(level instanceof ClientLevel)) return 0;
-        return snapshot.get(pos.asLong()) & 0xFF;
+    public static int emissionAt(@Nullable BlockGetter level, long packedPos) {
+        if (!any || !(level instanceof ClientLevel)) return 0;
+        return snapshot.get(packedPos) & 0xFF;
     }
 
     public static void sample(@NotNull Wall wall, int width, int height, @Nullable ByteBuffer y) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
 
-        if (level == null || !WallLightHook.active() || !NarutoConfig.worldLightEnabled() || !wall.light || !wall.dimension.equals(level.dimension().location())) {
+        if (level == null || !NarutoConfig.worldLightEnabled() || !wall.light || !wall.dimension.equals(level.dimension().location())) {
             release(wall);
             return;
         }
@@ -93,7 +93,7 @@ public final class WallLights {
     }
 
     public static void tick() {
-        if (!WallLightHook.active() || !NarutoConfig.worldLightEnabled()) {
+        if (!NarutoConfig.worldLightEnabled()) {
             releaseAll();
             return;
         }
