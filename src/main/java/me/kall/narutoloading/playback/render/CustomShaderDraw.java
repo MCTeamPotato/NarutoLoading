@@ -5,6 +5,9 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.MeshData;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.system.MemoryStack;
+
+import java.nio.ByteBuffer;
 
 /**
  * Draws a buffer with a custom {@link ShaderInstance}.
@@ -17,8 +20,12 @@ import org.lwjgl.opengl.GL11C;
  * <p>
  * This helper mirrors the vanilla uniform setup, applies the shader, then restores the write masks
  * with raw GL calls. Raw calls are required because Iris defers {@code GlStateManager._colorMask} and
- * {@code _depthMask} while its lock is active. The masks are restored again by
- * {@code ShaderInstance.clear()}, so the normal GUI/world state is not leaked.
+ * {@code _depthMask} while its lock is active.
+ * <p>
+ * {@code ShaderInstance.clear()} does <em>not</em> restore the write masks, so both masks are read
+ * before the draw and written back afterwards. Leaking {@code glDepthMask(false)} here used to
+ * disable depth writes for the rest of the frame, which made the world render back to front and the
+ * background collapse into flat fog.
  */
 public final class CustomShaderDraw {
     private CustomShaderDraw() {}
@@ -39,10 +46,23 @@ public final class CustomShaderDraw {
         RenderSystem.setupShaderLights(shader);
         shader.apply();
 
+        boolean depthMask = GL11C.glGetBoolean(GL11C.GL_DEPTH_WRITEMASK);
+        boolean[] colorMask = new boolean[4];
+
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            ByteBuffer values = stack.malloc(4);
+            GL11C.glGetBooleanv(GL11C.GL_COLOR_WRITEMASK, values);
+
+            for (int i = 0; i < 4; i++) colorMask[i] = values.get(i) != 0;
+        }
+
         GL11C.glColorMask(true, true, true, true);
         GL11C.glDepthMask(depthWrite);
 
         BufferUploader.draw(buffer);
+
+        GL11C.glColorMask(colorMask[0], colorMask[1], colorMask[2], colorMask[3]);
+        GL11C.glDepthMask(depthMask);
         shader.clear();
     }
 }

@@ -106,7 +106,7 @@ Frames are decoded by FFmpeg on the CPU and converted to a texture on the GPU. 1
 - **Shader packs.** Walls are drawn through a normal translucent entity layer, so shader packs composite them like other translucent blocks.
 - **Embeddium.** Hidden faces behind a wall are also culled through Embeddium when it is installed.
 - **Duplicationless (optional).** When it is installed, breaking a block in a wall's frame removes the wall immediately. Without it, the server notices on its next border check — a couple of seconds later for a loaded area.
-- **Light mods.** Glow works by adding light emission to blocks. If another mod already overrides block light emission, the switch is greyed out and the mod says so in the log.
+- **Light mods.** Glow adds its brightness inside the block light engine rather than taking over `BlockState#getLightEmission`, so it keeps working next to mods that change block lighting. It is still a client-side visual effect.
 - **Structure blocks.** Saving a structure that contains a wall saves the wall too; placing the structure recreates it, clip name included.
 - **Server owners.** Wall building and editing are open to players by default; only the commands need permission level 2. You can restrict which blocks count as a frame, the builder item, the maximum side and area, and the edit distance in `config/narutoloading-server.properties`.
 
@@ -133,10 +133,6 @@ A: They need the mod and a file with the same name in their own media folder. Th
 **Q: The first splash is still the vanilla one.**
 
 A: That part needs the `-javaagent` JVM argument from the Quick start. Everything else works without it.
-
-**Q: Glow is greyed out.**
-
-A: Another mod already controls block light emission, so the switch cannot take effect. The rest of the wall still works.
 
 **Q: Walls are choppy.**
 
