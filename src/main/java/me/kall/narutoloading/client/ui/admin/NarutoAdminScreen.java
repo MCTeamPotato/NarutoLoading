@@ -2,6 +2,7 @@ package me.kall.narutoloading.client.ui.admin;
 
 import icyllis.modernui.core.Context;
 import icyllis.modernui.view.View;
+import icyllis.modernui.widget.Button;
 import icyllis.modernui.widget.LinearLayout;
 import icyllis.modernui.widget.TextView;
 import me.kall.narutoloading.client.ui.NarutoScreen;
@@ -9,6 +10,8 @@ import me.kall.narutoloading.network.NarutoNetwork;
 import me.kall.narutoloading.network.message.AdminAuditRequestMessage;
 import me.kall.narutoloading.network.message.AdminConfigRequestMessage;
 import me.kall.narutoloading.network.message.AdminConfigUpdateMessage;
+import me.kall.narutoloading.network.message.AdminWallActionMessage;
+import me.kall.narutoloading.network.message.AdminWallPageRequestMessage;
 import me.kall.narutoloading.network.message.WallCleanRequestMessage;
 import me.kall.narutoloading.network.message.WallRemoveRequestMessage;
 import me.kall.narutoloading.wall.Wall;
@@ -16,6 +19,7 @@ import me.kall.narutoloading.wall.client.WallManager;
 import me.kall.narutoloading.wall.client.WallTV;
 import me.kall.narutoui.mui.background.MuiBackground;
 import me.kall.narutoui.mui.factory.MuiWidgetFactory;
+import me.kall.narutoui.mui.field.MuiTextField;
 import me.kall.narutoui.mui.layout.MuiControls;
 import me.kall.narutoui.mui.layout.MuiLayout;
 import me.kall.narutoui.mui.screen.MuiDialog;
@@ -32,6 +36,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,7 +60,13 @@ public final class NarutoAdminScreen {
     private ListTag audit = new ListTag();
     private @Nullable Wall selected;
     private String query = "";
+    private String dimension = "";
     private String lastResult = "";
+    private String ownerTarget = "";
+    private String auditQuery = "";
+    private int page;
+    private int pageSize = 50;
+    private int total;
 
     private NarutoAdminScreen(boolean writeAllowed) {
         this.writeAllowed = writeAllowed;
@@ -90,11 +101,43 @@ public final class NarutoAdminScreen {
         screen.reload();
     }
 
+    public static void adminWalls(int page, int size, int total, @NotNull String query, @NotNull String dimension, @NotNull ListTag tags) {
+        NarutoAdminScreen screen = OPEN;
+        if (screen == null) return;
+
+        screen.page = page;
+        screen.pageSize = Math.max(1, size);
+        screen.total = Math.max(0, total);
+        screen.query = query;
+        screen.dimension = dimension;
+        screen.walls.clear();
+
+        for (int index = 0; index < tags.size(); index++) {
+            CompoundTag tag = tags.getCompound(index);
+            ResourceLocation dimensionId = ResourceLocation.tryParse(tag.getString("Dimension"));
+            Wall wall = dimensionId == null ? null : Wall.fromTag(tag, dimensionId);
+            if (wall != null) screen.walls.add(wall);
+        }
+
+        if (screen.selected != null && !screen.walls.contains(screen.selected)) screen.selected = null;
+        screen.refreshList();
+        screen.fillDetail();
+        screen.reload();
+    }
+
+    public static void actionResult(boolean success, @NotNull String message) {
+        NarutoAdminScreen screen = OPEN;
+        if (screen == null) return;
+
+        screen.lastResult = (success ? "Done" : "Rejected") + ": " + message;
+        screen.requestWalls();
+        screen.reload();
+    }
+
     public static void remoteChanged() {
         NarutoAdminScreen screen = OPEN;
         if (screen == null) return;
-        screen.refreshWalls();
-        screen.reload();
+        screen.requestWalls();
     }
 
     private @NotNull Screen build(@Nullable Screen parent) {
@@ -125,11 +168,15 @@ public final class NarutoAdminScreen {
         if (Minecraft.getInstance().getConnection() == null) return;
         NarutoNetwork.CHANNEL.sendToServer(new AdminConfigRequestMessage());
         NarutoNetwork.CHANNEL.sendToServer(new AdminAuditRequestMessage());
+        this.requestWalls();
+    }
+
+    private void requestWalls() {
+        if (Minecraft.getInstance().getConnection() == null) return;
+        NarutoNetwork.CHANNEL.sendToServer(new AdminWallPageRequestMessage(this.page, this.pageSize, this.query, this.dimension));
     }
 
     private void buildOverview(@NotNull MuiSettingsPage page) {
-        this.refreshWalls();
-
         List<Wall> walls = this.walls;
         int active = 0;
         int owners = 0;
@@ -140,13 +187,12 @@ public final class NarutoAdminScreen {
             if (wall.settings().owner() != null) owners++;
         }
 
-        int total = walls.size();
         int activeCount = active;
         int ownerCount = owners;
 
         page.shimmerAll()
                 .section("narutoloading.admin.overview.status", section -> section
-                        .value("narutoloading.admin.overview.walls", Integer.toString(total))
+                        .value("narutoloading.admin.overview.walls", Integer.toString(this.total))
                         .value("narutoloading.admin.overview.active", Integer.toString(activeCount))
                         .value("narutoloading.admin.overview.owners", Integer.toString(ownerCount))
                         .value("narutoloading.admin.overview.permission", this.writeAllowed ? "Edit" : "View")
@@ -162,7 +208,6 @@ public final class NarutoAdminScreen {
         Context context = page.context().context();
         MuiTheme theme = page.theme();
         this.theme = theme;
-        this.refreshWalls();
 
         page.customLayout(content -> {
             MuiMasterDetail split = new MuiMasterDetail(context, theme)
@@ -174,7 +219,8 @@ public final class NarutoAdminScreen {
             MuiSearchField search = MuiSearchField.create(context, theme, "Search owner, media or dimension...")
                     .onQuery(value -> {
                         this.query = value;
-                        this.refreshList();
+                        this.page = 0;
+                        this.requestWalls();
                     });
             master.add(search, new LinearLayout.LayoutParams(MuiControls.MATCH, MuiControls.WRAP));
 
@@ -191,6 +237,20 @@ public final class NarutoAdminScreen {
             });
             list.onRowClicked(this::selectWall);
             master.add(list, MuiControls.fill());
+
+            MuiLayout pager = MuiLayout.row(context, theme).padding(0).spacing(8);
+            pager.add(MuiControls.button(context, theme, "Prev", true, view -> {
+                if (this.page <= 0) return;
+                this.page--;
+                this.requestWalls();
+            }), MuiControls.fill());
+            pager.add(MuiControls.text(context, theme, (this.page + 1) + " / " + Math.max(1, (this.total + this.pageSize - 1) / this.pageSize), 11, theme.onSurfaceVariant()), MuiControls.wrap());
+            pager.add(MuiControls.button(context, theme, "Next", true, view -> {
+                if ((this.page + 1) * this.pageSize >= this.total) return;
+                this.page++;
+                this.requestWalls();
+            }), MuiControls.fill());
+            master.add(pager, MuiControls.fill());
 
             this.wallList = list;
             split.master(master);
@@ -258,15 +318,23 @@ public final class NarutoAdminScreen {
     private void buildAudit(@NotNull MuiSettingsPage page) {
         page.shimmerAll();
 
+        String filter = this.auditQuery.trim().toLowerCase(Locale.ROOT);
         List<String> lines = new ArrayList<>();
+
         for (int index = 0; index < this.audit.size(); index++) {
             CompoundTag tag = this.audit.getCompound(index);
-            lines.add((tag.getBoolean("Success") ? "OK  " : "DENY  ") + tag.getString("Action") + "  " + tag.getString("Actor") + "  " + tag.getString("Position") + "  " + tag.getString("Reason"));
+            String line = (tag.getBoolean("Success") ? "OK  " : "DENY  ") + tag.getString("Action") + "  " + tag.getString("Actor") + "  " + tag.getString("Position") + "  " + tag.getString("Reason");
+            if (filter.isEmpty() || line.toLowerCase(Locale.ROOT).contains(filter)) lines.add(line);
         }
 
         page.section("narutoloading.admin.audit.recent", section -> {
+            section.textField("Filter", () -> this.auditQuery, value -> {
+                this.auditQuery = value;
+                this.reload();
+            });
+
             if (lines.isEmpty()) {
-                section.note("No audit entries yet.");
+                section.note(this.auditQuery.isBlank() ? "No audit entries yet." : "No matching audit entries.");
                 return;
             }
 
@@ -278,40 +346,19 @@ public final class NarutoAdminScreen {
         page.shimmerAll().section("narutoloading.admin.about.info", section -> section
                 .value("narutoloading.admin.about.protocol", NarutoNetwork.PROTOCOL_VERSION)
                 .value("narutoloading.admin.about.permission", this.writeAllowed ? "Edit" : "View")
-                .note("This screen is read-only in the current build. Server policy editing and ownership transfer are the next P2.1 slice."));
-    }
-
-    private void refreshWalls() {
-        this.walls.clear();
-        for (WallTV<?> tv : WallManager.list()) this.walls.add(tv.wall);
-        this.walls.sort(Comparator.comparing((Wall wall) -> wall.identity().dimension().toString()).thenComparing(wall -> wall.identity().id()));
-        if (this.selected != null && !this.walls.contains(this.selected)) this.selected = null;
-        this.refreshList();
+                .note("Policy editing and wall ownership/teleport actions are available to server administrators."));
     }
 
     private void refreshList() {
         MuiLazyList<Wall> list = this.wallList;
         if (list == null) return;
-        list.items(this.filtered());
+        list.items(List.copyOf(this.walls));
         list.selected(this.selected);
-    }
-
-    private @NotNull List<Wall> filtered() {
-        String text = this.query.trim().toLowerCase(Locale.ROOT);
-        if (text.isEmpty()) return List.copyOf(this.walls);
-
-        List<Wall> result = new ArrayList<>();
-        for (Wall wall : this.walls) {
-            String owner = wall.settings().owner() == null ? "legacy" : wall.settings().owner().toString();
-            String haystack = (wall.settings().media() + " " + wall.identity().dimension() + " " + owner + " " + wall.identity().leftBottom().toShortString()).toLowerCase(Locale.ROOT);
-            if (haystack.contains(text)) result.add(wall);
-        }
-
-        return result;
     }
 
     private void selectWall(@NotNull Wall wall) {
         this.selected = wall;
+        this.ownerTarget = "";
         MuiLazyList<Wall> list = this.wallList;
         if (list != null) list.selected(wall);
         this.fillDetail();
@@ -335,6 +382,20 @@ public final class NarutoAdminScreen {
         detail.add(MuiControls.text(context, theme, "Owner: " + owner(wall) + "   Dimension: " + wall.identity().dimension(), 12, theme.onSurfaceVariant()));
         detail.add(MuiControls.text(context, theme, wall.identity().leftBottom().toShortString() + " -> " + wall.identity().rightBottom().toShortString() + "   " + wall.shape().widthX() + "x" + wall.shape().widthY(), 12, theme.onSurfaceVariant()));
         detail.add(MuiControls.text(context, theme, "Media: " + (wall.settings().media().isBlank() ? "<library>" : wall.settings().media()) + "   Volume: " + Math.round(wall.settings().volume() * 100.0F) + "%   Glow: " + wall.settings().light(), 12, theme.onSurfaceVariant()));
+
+        MuiTextField target = MuiTextField.create(context, theme, this.ownerTarget).hint("Player name").onChange(value -> this.ownerTarget = value);
+        detail.add(target, MuiControls.fill());
+
+        MuiLayout adminActions = MuiLayout.row(context, theme).padding(0).spacing(8);
+
+        Button transfer = MuiControls.button(context, theme, "Transfer owner", true, view -> this.sendAction("chown", wall, this.ownerTarget));
+        Button teleport = MuiControls.button(context, theme, "Teleport", true, view -> this.sendAction("teleport", wall, ""));
+        transfer.setEnabled(this.writeAllowed);
+        teleport.setEnabled(this.writeAllowed);
+
+        adminActions.add(transfer, MuiControls.fill());
+        adminActions.add(teleport, MuiControls.fill());
+        detail.add(adminActions, MuiControls.fill());
 
         MuiLayout actions = MuiLayout.row(context, theme).padding(0).spacing(8);
         actions.add(MuiControls.button(context, theme, "Open editor", true, view -> this.openEditor(wall)), MuiControls.fill());
@@ -381,6 +442,11 @@ public final class NarutoAdminScreen {
 
     private void clean(@NotNull Wall wall) {
         NarutoNetwork.CHANNEL.sendToServer(new WallCleanRequestMessage(wall));
+    }
+
+    private void sendAction(@NotNull String action, @NotNull Wall wall, @NotNull String target) {
+        if (!this.writeAllowed) return;
+        NarutoNetwork.CHANNEL.sendToServer(new AdminWallActionMessage(action, wall.toLongArray(), wall.identity().dimension().toString(), target.trim()));
     }
 
     private void reload() {

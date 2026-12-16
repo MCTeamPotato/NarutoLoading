@@ -7,6 +7,10 @@ import me.kall.narutoloading.network.message.AdminConfigMessage;
 import me.kall.narutoloading.network.message.AdminConfigRequestMessage;
 import me.kall.narutoloading.network.message.AdminConfigResultMessage;
 import me.kall.narutoloading.network.message.AdminConfigUpdateMessage;
+import me.kall.narutoloading.network.message.AdminActionResultMessage;
+import me.kall.narutoloading.network.message.AdminWallActionMessage;
+import me.kall.narutoloading.network.message.AdminWallPageMessage;
+import me.kall.narutoloading.network.message.AdminWallPageRequestMessage;
 import me.kall.narutoloading.network.message.AdminOpenMessage;
 import me.kall.narutoloading.network.message.OpenWallConfigMessage;
 import me.kall.narutoloading.network.message.WallCleanRequestMessage;
@@ -20,7 +24,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class NarutoNetwork {
-    public static final String PROTOCOL_VERSION = "4";
+    public static final String PROTOCOL_VERSION = "5";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(NarutoLoading.MOD_ID, "main"),
@@ -50,5 +54,9 @@ public final class NarutoNetwork {
         CHANNEL.registerMessage(messageId++, AdminAuditMessage.class, AdminAuditMessage::encode, AdminAuditMessage::decode, AdminAuditMessage::handle);
         CHANNEL.registerMessage(messageId++, AdminConfigUpdateMessage.class, AdminConfigUpdateMessage::encode, AdminConfigUpdateMessage::decode, AdminConfigUpdateMessage::handle);
         CHANNEL.registerMessage(messageId++, AdminConfigResultMessage.class, AdminConfigResultMessage::encode, AdminConfigResultMessage::decode, AdminConfigResultMessage::handle);
+        CHANNEL.registerMessage(messageId++, AdminWallPageRequestMessage.class, AdminWallPageRequestMessage::encode, AdminWallPageRequestMessage::decode, AdminWallPageRequestMessage::handle);
+        CHANNEL.registerMessage(messageId++, AdminWallPageMessage.class, AdminWallPageMessage::encode, AdminWallPageMessage::decode, AdminWallPageMessage::handle);
+        CHANNEL.registerMessage(messageId++, AdminWallActionMessage.class, AdminWallActionMessage::encode, AdminWallActionMessage::decode, AdminWallActionMessage::handle);
+        CHANNEL.registerMessage(messageId++, AdminActionResultMessage.class, AdminActionResultMessage::encode, AdminActionResultMessage::decode, AdminActionResultMessage::handle);
     }
 }

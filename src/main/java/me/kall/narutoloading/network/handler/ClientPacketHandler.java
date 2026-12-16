@@ -24,7 +24,7 @@ public final class ClientPacketHandler {
 
     public static void sync(int syncId, int page, int pages, @NotNull ListTag tags) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || pages <= 0 || pages > 4096 || page < 0 || page >= pages) return;
+        if (level == null || pages > 4096 || page < 0 || page >= pages) return;
 
         if (page == 0) SYNCS.clear();
         SyncAccumulator accumulator = SYNCS.computeIfAbsent(syncId, key -> new SyncAccumulator(pages));
@@ -98,6 +98,14 @@ public final class ClientPacketHandler {
 
     public static void adminConfigResult(boolean success, @NotNull String message) {
         NarutoAdminScreen.configResult(success, message);
+    }
+
+    public static void adminWalls(int page, int size, int total, @NotNull String query, @NotNull String dimension, @NotNull ListTag tags) {
+        NarutoAdminScreen.adminWalls(page, size, total, query, dimension, tags);
+    }
+
+    public static void adminActionResult(boolean success, @NotNull String message) {
+        NarutoAdminScreen.actionResult(success, message);
     }
 
     private static final class SyncAccumulator {

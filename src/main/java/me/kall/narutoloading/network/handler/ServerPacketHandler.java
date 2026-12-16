@@ -3,28 +3,30 @@ package me.kall.narutoloading.network.handler;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import me.kall.narutoloading.core.util.NarutoLog;
 import me.kall.narutoloading.network.NarutoNetwork;
-import me.kall.narutoloading.network.message.AdminAuditMessage;
-import me.kall.narutoloading.network.message.AdminConfigMessage;
-import me.kall.narutoloading.network.message.AdminConfigResultMessage;
-import me.kall.narutoloading.network.message.WallPutMessage;
-import me.kall.narutoloading.network.message.WallRemoveMessage;
+import me.kall.narutoloading.network.message.*;
 import me.kall.narutoloading.wall.Wall;
+import me.kall.narutoloading.wall.WallShape;
 import me.kall.narutoloading.wall.data.WallStorage;
-import me.kall.narutoloading.wall.server.ServerConfig;
-import me.kall.narutoloading.wall.server.WallAudit;
-import me.kall.narutoloading.wall.server.WallPolicy;
-import me.kall.narutoloading.wall.server.WallRateLimiter;
-import me.kall.narutoloading.wall.server.WallRules;
+import me.kall.narutoloading.wall.server.*;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 
 public final class ServerPacketHandler {
     private ServerPacketHandler() {}
@@ -186,6 +188,117 @@ public final class ServerPacketHandler {
         NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminConfigResultMessage(result.success(), result.message()));
 
         if (result.success()) NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminConfigMessage(ServerConfig.toTag()));
+    }
+
+    public static void adminWalls(@Nullable ServerPlayer player, int page, int size, @NotNull String query, @NotNull String dimension) {
+        if (player == null || !player.hasPermissions(ServerConfig.adminReadPermissionLevel())) return;
+
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+
+        int pageSize = Math.max(1, Math.min(100, size));
+        int requestedPage = Math.max(0, page);
+        String filter = query.trim().toLowerCase(Locale.ROOT);
+        List<Wall> matches = new ArrayList<>();
+
+        for (ServerLevel level : server.getAllLevels()) {
+            if (!dimension.isEmpty() && !level.dimension().location().toString().equals(dimension)) continue;
+
+            for (Wall wall : WallStorage.get(level).all()) {
+                if (matches(wall, filter)) matches.add(wall);
+            }
+        }
+
+        matches.sort(Comparator.comparing((Wall wall) -> wall.identity().dimension().toString()).thenComparing(wall -> wall.identity().id()));
+
+        int total = matches.size();
+        int from = Math.min(requestedPage * pageSize, total);
+        int to = Math.min(from + pageSize, total);
+        ListTag walls = new ListTag();
+
+        for (int index = from; index < to; index++) {
+            Wall wall = matches.get(index);
+            CompoundTag tag = wall.toTag();
+            tag.putString("Dimension", wall.identity().dimension().toString());
+            tag.putInt("Area", wall.areaInvolved().size());
+            walls.add(tag);
+        }
+
+        NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminWallPageMessage(requestedPage, pageSize, total, query, dimension, walls));
+    }
+
+    public static void adminWallAction(@Nullable ServerPlayer player, @NotNull String action, long @NotNull [] corners, @NotNull String dimension, @NotNull String target) {
+        if (player == null) return;
+
+        if (!player.hasPermissions(ServerConfig.adminWritePermissionLevel())) {
+            NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminActionResultMessage(false, "forbidden"));
+            return;
+        }
+
+        MinecraftServer server = player.getServer();
+        ResourceLocation dimensionId = ResourceLocation.tryParse(dimension);
+        if (server == null || dimensionId == null) {
+            NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminActionResultMessage(false, "invalid-dimension"));
+            return;
+        }
+
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimensionId));
+        if (level == null) {
+            NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminActionResultMessage(false, "dimension-not-loaded"));
+            return;
+        }
+
+        Wall wall = WallStorage.get(level).get(corners);
+        if (wall == null) {
+            NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminActionResultMessage(false, "wall-missing"));
+            return;
+        }
+
+        switch (action) {
+            case "chown" -> {
+                ServerPlayer targetPlayer = server.getPlayerList().getPlayerByName(target);
+                if (targetPlayer == null) {
+                    NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminActionResultMessage(false, "player-offline"));
+                    return;
+                }
+
+                wall.settings().owner(targetPlayer.getUUID());
+                wall.settings().touch();
+                WallStorage.get(level).update(wall);
+                NarutoNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), new WallPutMessage(wall.toTag()));
+                WallAudit.log(WallPolicy.Action.CHOWN, player, wall, true, targetPlayer.getGameProfile().getName());
+                NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminActionResultMessage(true, "chown"));
+            }
+            case "teleport" -> {
+                teleportToWall(player, level, wall);
+                WallAudit.log(WallPolicy.Action.TELEPORT, player, wall, true, "teleport");
+                NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminActionResultMessage(true, "teleport"));
+            }
+            default -> NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminActionResultMessage(false, "unknown-action"));
+        }
+    }
+
+    private static boolean matches(@NotNull Wall wall, @NotNull String query) {
+        if (query.isEmpty()) return true;
+
+        String owner = wall.settings().owner() == null ? "legacy" : wall.settings().owner().toString();
+        String haystack = (wall.settings().media() + " " + owner + " " + wall.identity().dimension() + " " + wall.identity().leftBottom().toShortString()).toLowerCase(Locale.ROOT);
+        return haystack.contains(query);
+    }
+
+    private static void teleportToWall(@NotNull ServerPlayer player, @NotNull ServerLevel level, @NotNull Wall wall) {
+        WallShape shape = wall.shape();
+        double x = shape.centerX();
+        double y = shape.centerY();
+        double z = shape.centerZ();
+
+        switch (shape.axisThickness()) {
+            case X -> x = player.getX() < shape.centerX() ? shape.minX() - 1.5D : shape.maxX() + 1.5D;
+            case Y -> y = player.getY() < shape.centerY() ? shape.minY() - 1.5D : shape.maxY() + 1.5D;
+            case Z -> z = player.getZ() < shape.centerZ() ? shape.minZ() - 1.5D : shape.maxZ() + 1.5D;
+        }
+
+        player.teleportTo(level, x, y, z, player.getYRot(), player.getXRot());
     }
 
     private static void reject(@NotNull ServerPlayer player, @NotNull WallPolicy.Action action, @Nullable Wall wall, @NotNull String reason) {
