@@ -1,6 +1,7 @@
 package me.kall.narutoloading.media.ytdlp;
 
 import me.kall.narutoloading.core.util.Executable;
+import me.kall.narutoloading.core.util.NarutoLog;
 import me.kall.narutoloading.media.MediaNaming;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -38,19 +39,19 @@ public final class YtDlp {
         if (ytdlp == null) return null;
 
         if (!MediaNaming.isHttpUrl(url)) {
-            System.err.println("[NarutoLoading] Refusing to download a non-http(s) link: " + url);
+            NarutoLog.error("Refusing to download a non-http(s) link: {}", url);
             return null;
         }
 
         if (!MediaNaming.isSafeStem(stem)) {
-            System.err.println("[NarutoLoading] Refusing to download into an unsafe file name: " + stem);
+            NarutoLog.error("Refusing to download into an unsafe file name: {}", stem);
             return null;
         }
 
         Path outputRoot = outputDirectory.toAbsolutePath().normalize();
         Path outputTemplate = outputRoot.resolve(template(stem) + ".%(ext)s").normalize();
         if (!outputTemplate.startsWith(outputRoot)) {
-            System.err.println("[NarutoLoading] Refusing to download outside the media folder: " + outputTemplate);
+            NarutoLog.error("Refusing to download outside the media folder: {}", outputTemplate);
             return null;
         }
 
@@ -59,7 +60,7 @@ public final class YtDlp {
             Files.createDirectories(outputRoot);
             record = Files.createTempFile("narutoloading-ytdlp", ".txt");
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception preparing download. Url: " + url + ". Output Directory: " + outputRoot + ". Exception: " + exception.getMessage());
+            NarutoLog.error("Exception preparing download. Url: {}. Output directory: {}.", url, outputRoot, exception);
             return null;
         }
 
@@ -80,7 +81,7 @@ public final class YtDlp {
 
             String recorded = lastNonEmptyLine(Files.readString(record));
             if (recorded == null) {
-                System.err.println("[NarutoLoading] yt-dlp did not report an output filepath for url: " + url);
+                NarutoLog.error("yt-dlp did not report an output filepath for url: {}", url);
                 return null;
             }
 
@@ -88,18 +89,18 @@ public final class YtDlp {
             try {
                 recordedPath = Path.of(recorded).toAbsolutePath().normalize();
             } catch (InvalidPathException exception) {
-                System.err.println("[NarutoLoading] yt-dlp reported an invalid output path for url: " + url + ". Path: " + recorded);
+                NarutoLog.error("yt-dlp reported an invalid output path for url: {}. Path: {}.", url, recorded);
                 return null;
             }
 
             if (!recordedPath.startsWith(outputRoot) || !Files.isRegularFile(recordedPath)) {
-                System.err.println("[NarutoLoading] yt-dlp reported an output outside the media folder for url: " + url + ". Path: " + recordedPath);
+                NarutoLog.error("yt-dlp reported an output outside the media folder for url: {}. Path: {}.", url, recordedPath);
                 return null;
             }
 
             return recordedPath.toString();
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception reading download result for url: " + url + ". Exception: " + exception.getMessage());
+            NarutoLog.error("Exception reading download result for url: {}.", url, exception);
             return null;
         } finally {
             deleteStale(record);
@@ -124,7 +125,7 @@ public final class YtDlp {
         try {
             Files.deleteIfExists(path);
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception deleting stale " + path + ": " + exception.getMessage());
+            NarutoLog.error("Exception deleting stale {}.", path, exception);
         }
     }
 }

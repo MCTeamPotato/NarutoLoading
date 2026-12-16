@@ -71,8 +71,7 @@ public final class Executable {
         try {
             process = new ProcessBuilder(command).redirectErrorStream(true).start();
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception starting command " + Arrays.toString(command.toArray()) + " : " + exception.getMessage());
-            exception.printStackTrace(System.err);
+            NarutoLog.error("Exception starting command {}: {}", Arrays.toString(command.toArray()), exception.getMessage(), exception);
             return null;
         }
 
@@ -98,8 +97,7 @@ public final class Executable {
                 output.append(line.trim()).append('\n');
             }
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception consuming input stream of command " + Arrays.toString(command.toArray()) + " : " + exception.getMessage());
-            exception.printStackTrace(System.err);
+            NarutoLog.error("Exception consuming input stream of command {}: {}", Arrays.toString(command.toArray()), exception.getMessage(), exception);
             return null;
         } finally {
             watchdog.interrupt();
@@ -107,24 +105,23 @@ public final class Executable {
         }
 
         if (timedOut.get()) {
-            System.err.println("[NarutoLoading] Command " + Arrays.toString(command.toArray()) + " timed out after " + timeoutMillis + " ms and was stopped.");
+            NarutoLog.error("Command {} timed out after {} ms and was stopped.", Arrays.toString(command.toArray()), timeoutMillis);
             return null;
         }
 
         if (task != null && task.cancelled()) {
-            System.err.println("[NarutoLoading] Command " + Arrays.toString(command.toArray()) + " was cancelled.");
+            NarutoLog.warn("Command {} was cancelled.", Arrays.toString(command.toArray()));
             return null;
         }
 
         try {
             int exitCode = process.waitFor();
             if (exitCode != 0) {
-                System.err.println("[NarutoLoading] Command " + Arrays.toString(command.toArray()) + " exited with code " + exitCode + ". Read log for details.");
+                NarutoLog.error("Command {} exited with code {}.", Arrays.toString(command.toArray()), exitCode);
                 return null;
             }
         } catch (InterruptedException exception) {
-            System.err.println("[NarutoLoading] The execution thread of command " + Arrays.toString(command.toArray()) + " is interrupted: " + exception.getMessage());
-            exception.printStackTrace(System.err);
+            NarutoLog.error("The execution thread of command {} is interrupted.", Arrays.toString(command.toArray()), exception);
             Thread.currentThread().interrupt();
             return null;
         }

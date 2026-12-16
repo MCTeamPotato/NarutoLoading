@@ -1,6 +1,7 @@
 package me.kall.narutoloading.media.ffmpeg;
 
 import me.kall.narutoloading.core.util.Executable;
+import me.kall.narutoloading.core.util.NarutoLog;
 import me.kall.narutoloading.media.ffmpeg.data.AudioArgs;
 import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
 import org.apache.commons.io.FilenameUtils;
@@ -45,37 +46,37 @@ public final class FFmpeg {
 
         Map<String, String> values = this.probe(absPathStr, "v:0", VIDEO_ENTRIES);
         if (values == null) {
-            System.err.println("[NarutoLoading] FFprobe " + ffprobe + " returned no data for " + absPath + " or encounters exception during the process.");
+            NarutoLog.error("FFprobe {} returned no data for {}.", ffprobe, absPath);
             return null;
         }
 
         if (!"video".equals(values.get(STREAM_CODEC_TYPE))) {
-            System.err.println("[NarutoLoading] Video stream is not found in " + absPathStr);
+            NarutoLog.error("Video stream is not found in {}", absPathStr);
             return null;
         }
 
         double avg = parseRate(values.get(STREAM_AVG_FPS));
         double fps = avg > 0D && Double.isFinite(avg) ? avg : parseRate(values.get(STREAM_R_FPS));
         if (!(fps > 0D) || !Double.isFinite(fps)) {
-            System.err.println("[NarutoLoading] There is no usable frame rate for " + absPathStr);
+            NarutoLog.error("There is no usable frame rate for {}", absPathStr);
             return null;
         }
 
         int width = parseInteger(values, STREAM_WIDTH, -1);
         if (width <= 0) {
-            System.err.println("[NarutoLoading] There is no usable width for " + absPathStr);
+            NarutoLog.error("There is no usable width for {}", absPathStr);
             return null;
         }
 
         int height = parseInteger(values, STREAM_HEIGHT, -1);
         if (height <= 0) {
-            System.err.println("[NarutoLoading] There is no usable height for " + absPathStr);
+            NarutoLog.error("There is no usable height for {}", absPathStr);
             return null;
         }
 
         double duration = parseDouble(values, FORMAT_DURATION, Double.NaN);
         if (Double.isNaN(duration)) {
-            System.err.println("[NarutoLoading] There is no usable duration for " + absPathStr);
+            NarutoLog.error("There is no usable duration for {}", absPathStr);
             return null;
         }
 
@@ -92,35 +93,35 @@ public final class FFmpeg {
 
         Map<String, String> values = this.probe(absPathStr, "a:0", AUDIO_ENTRIES);
         if (values == null) {
-            System.err.println("[NarutoLoading] FFprobe " + ffprobe + " returned no data for " + absPath + " or encounters exception during the process.");
+            NarutoLog.error("FFprobe {} returned no data for {}.", ffprobe, absPath);
             return null;
         }
 
         if (!"audio".equals(values.get(STREAM_CODEC_TYPE))) {
-            System.err.println("[NarutoLoading] Audio stream is not found in " + absPathStr);
+            NarutoLog.error("Audio stream is not found in {}", absPathStr);
             return null;
         }
 
         int channelCount = parseInteger(values, STREAM_CHANNELS, -1);
         if (channelCount <= 0) {
-            System.err.println("[NarutoLoading] There is no usable channel count for " + absPathStr);
+            NarutoLog.error("There is no usable channel count for {}", absPathStr);
             return null;
         }
 
         int sampleRate = parseInteger(values, STREAM_SAMPLE_RATE, -1);
         if (sampleRate <= 0) {
-            System.err.println("[NarutoLoading] There is no usable sample rate for " + absPathStr);
+            NarutoLog.error("There is no usable sample rate for {}", absPathStr);
             return null;
         }
 
         if (channelCount > 2) {
-            System.err.println("[NarutoLoading] Unsupported OpenAL format for " + channelCount + " channel(s) in " + absPathStr);
+            NarutoLog.error("Unsupported OpenAL format for {} channel(s) in {}", channelCount, absPathStr);
             return null;
         }
 
         double duration = parseDouble(values, FORMAT_DURATION, Double.NaN);
         if (Double.isNaN(duration)) {
-            System.err.println("[NarutoLoading] There is no usable duration for " + absPathStr);
+            NarutoLog.error("There is no usable duration for {}", absPathStr);
             return null;
         }
 
@@ -146,7 +147,7 @@ public final class FFmpeg {
             if (this.monoCheck(absOutputStr)) return absOutputStr;
 
             if (!absOutput.delete()) {
-                System.err.println("[NarutoLoading] Error deleting stale mono audio output " + absOutputStr);
+                NarutoLog.error("Error deleting stale mono audio output {}", absOutputStr);
                 return null;
             }
         }
@@ -159,12 +160,12 @@ public final class FFmpeg {
         try {
             absPath = Path.of(absPathStr);
         } catch (InvalidPathException exception) {
-            System.err.println("[NarutoLoading] " + absPathStr + " path string cannot be converted to a Path object: " + exception.getMessage());
+            NarutoLog.error("{} path string cannot be converted to a Path object.", absPathStr, exception);
             return null;
         }
 
         if (!Files.isRegularFile(absPath)) {
-            System.err.println("[NarutoLoading] " + absPathStr + " does not exist or is not a valid regular " + kind + " file.");
+            NarutoLog.error("{} does not exist or is not a valid regular {} file.", absPathStr, kind);
             return null;
         }
 
