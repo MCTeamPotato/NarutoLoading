@@ -13,26 +13,50 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class ClientPacketHandler {
+    private static final Map<Integer, SyncAccumulator> SYNCS = new HashMap<>();
+
     private ClientPacketHandler() {}
 
-    public static void sync(@NotNull ListTag tags) {
+    public static void sync(int syncId, int page, int pages, @NotNull ListTag tags) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return;
+        if (level == null || pages <= 0 || pages > 4096 || page < 0 || page >= pages) return;
+
+        if (page == 0) SYNCS.clear();
+        SyncAccumulator accumulator = SYNCS.computeIfAbsent(syncId, key -> new SyncAccumulator(pages));
+        if (accumulator.pages != pages || accumulator.received[page]) return;
+
+        accumulator.walls[page] = tags;
+        accumulator.received[page] = true;
+        accumulator.count++;
+
+        if (accumulator.count < pages) return;
+        SYNCS.remove(syncId);
+
+        ListTag merged = new ListTag();
+        for (ListTag part : accumulator.walls) {
+            for (int index = 0; index < part.size(); index++) merged.add(part.getCompound(index));
+        }
 
         ResourceLocation dimension = level.dimension().location();
-        List<Wall> walls = new ArrayList<>(tags.size());
+        List<Wall> walls = new ArrayList<>(merged.size());
 
-        for (int index = 0; index < tags.size(); index++) {
-            Wall wall = Wall.fromTag(tags.getCompound(index), dimension);
+        for (int index = 0; index < merged.size(); index++) {
+            Wall wall = Wall.fromTag(merged.getCompound(index), dimension);
             if (wall != null) walls.add(wall);
         }
 
         WallManager.applyRemote(walls);
         NarutoScreen.remoteChanged();
         NarutoAdminScreen.remoteChanged();
+    }
+
+    public static void resetSyncs() {
+        SYNCS.clear();
     }
 
     public static void put(@Nullable CompoundTag tag) {
@@ -74,6 +98,19 @@ public final class ClientPacketHandler {
 
     public static void adminConfigResult(boolean success, @NotNull String message) {
         NarutoAdminScreen.configResult(success, message);
+    }
+
+    private static final class SyncAccumulator {
+        private final int pages;
+        private final ListTag[] walls;
+        private final boolean[] received;
+        private int count;
+
+        private SyncAccumulator(int pages) {
+            this.pages = pages;
+            this.walls = new ListTag[pages];
+            this.received = new boolean[pages];
+        }
     }
 
     public static void openConfig(@Nullable CompoundTag tag) {

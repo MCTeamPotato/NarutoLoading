@@ -10,6 +10,7 @@ import me.kall.narutoloading.client.overlay.Substitution;
 import me.kall.narutoloading.client.fade.FadeCenter;
 import me.kall.narutoloading.client.ui.NarutoScreen;
 import me.kall.narutoloading.client.input.PasteListener;
+import me.kall.narutoloading.network.handler.ClientPacketHandler;
 import me.kall.narutoloading.playback.early.EarlySessionHandoff;
 import me.kall.narutoloading.wall.client.WallDebugCommand;
 import me.kall.narutoloading.wall.client.cull.SurfaceTracker;
@@ -76,6 +77,7 @@ public class NarutoLoadingClient {
     @SubscribeEvent
     public static void logOut(ClientPlayerNetworkEvent.@NotNull LoggingOut event) {
         WallManager.clearRemote();
+        ClientPacketHandler.resetSyncs();
     }
 
     @SubscribeEvent

@@ -145,7 +145,9 @@ public static boolean allowed(ServerPlayer player, @Nullable Wall wall, WallActi
 
 ## 7. 同步分页
 
-当前 `WallSyncMessage` 是单包全量。建议新增分页协议，而不是修改旧包语义：
+> 已落地：`WallSyncMessage` 现在携带 `syncId/page/pages`，服务端 `WallSync` 按 `syncWallsPerPage` 切页发送，客户端 `ClientPacketHandler` 累积后一次性应用；协议版本 `4`。
+
+原实现是单包全量；分页协议按下面的语义设计并已落地：
 
 ```text
 WallSyncStartMessage  (syncId, totalPages, totalWalls)

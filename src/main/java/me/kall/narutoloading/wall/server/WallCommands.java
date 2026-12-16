@@ -7,14 +7,12 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import me.kall.narutoloading.network.NarutoNetwork;
 import me.kall.narutoloading.network.message.AdminOpenMessage;
 import me.kall.narutoloading.network.message.WallRemoveMessage;
-import me.kall.narutoloading.network.message.WallSyncMessage;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.data.WallStorage;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -144,7 +142,7 @@ public final class WallCommands {
             WallAudit.log(WallPolicy.Action.REMOVE, null, wall, true, "command-clear");
         }
 
-        NarutoNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), new WallSyncMessage(new ListTag()));
+        WallSync.syncDimension(level, List.of());
 
         int count = walls.size();
         context.getSource().sendSuccess(() -> Component.translatable("narutoloading.message.wall.cleared", count), true);
