@@ -9,6 +9,7 @@
 
 - [P2 路线图](P2-ROADMAP.md)：目标、当前架构、风险、阶段顺序和验收。
 - [P2.1 服务端治理](p2/01-server-governance.md)：所有权、权限、配额、限流、审计、同步分页。
+- [P2.1a 管理员屏幕](p2/01a-admin-screen.md)：用 Naruto UI 做服务器管理员的墙/配置/审计面板。
 - [P2.2 媒体可用性](p2/02-media-availability.md)：媒体指纹、缺失/不匹配提示、缩略图、可选分发。
 - [P2.3 媒体库](p2/03-media-library.md)：元数据、缩略图、文件夹监听、收藏、播放列表。
 - [P2.4 播放管线](p2/04-playback-pipeline.md)：解码预算、共享会话、共享纹理、音频设备、硬件解码。

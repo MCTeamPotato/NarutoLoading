@@ -1,6 +1,8 @@
 # P2.1 服务端治理：所有权、权限、配额、限流与同步分页
 
 > 目标：让公开服可以放心开启视频墙，同时不破坏已有存档和现有玩家习惯。
+>
+> 管理员专用交互屏幕（Naruto UI）的完整设计见 [01a-admin-screen.md](01a-admin-screen.md)。
 
 ## 1. 现状审阅
 
@@ -193,3 +195,15 @@ action=CLEAN result=DENY reason=NOT_OWNER ...
 - **误判 owner**：旧墙 `owner=null` 时无法追溯；提供 `/narutoloading wall chown <pos> <player>` 给管理员补登记。
 - **协议分页**：旧客户端不兼容；通过协议版本与登录提示处理，服务器可临时关闭分页（退回旧全量包）作为回滚开关。
 - **审计刷屏**：拒绝日志按玩家节流，避免恶意刷屏拖慢主线程。
+
+## 12. 管理员交互屏幕（Naruto UI）
+
+P2.1 的权限、配额、审计如果只能靠命令，管理员体验会很差。建议同时做一个纯客户端的管理屏幕：
+
+- 入口：`/narutoloading admin`（服务端校验 `adminReadPermissionLevel` 后发送 `AdminOpenMessage`）。
+- 页面：Overview、Walls、Policy、Audit、About。
+- 组件：`MuiSettingsScreen` 多页导航，`MuiMasterDetail` + `MuiLazyList` + `MuiSearchField` 做墙列表，`MuiSettingsSection` 做配置表单，`MuiBadge`/`MuiChip` 做状态与筛选，`MuiDialog` 做删除/清空确认。
+- 数据：服务端分页/过滤，不一次性下发全部墙；所有写操作仍由服务端按 P2.1 的策略二次校验。
+- 无 Naruto UI/原版客户端：继续使用现有命令，管理屏幕不是唯一入口。
+
+详细页面、消息草案、配置热重载和落地阶段见 [01a-admin-screen.md](01a-admin-screen.md)。

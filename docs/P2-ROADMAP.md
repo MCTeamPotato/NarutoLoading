@@ -68,7 +68,7 @@ P2 的收益应该体现在：公开服可以放心开墙、多墙场景不炸�
 
 | 阶段 | 文档 | 主要交付 | 依赖 |
 | --- | --- | --- | --- |
-| P2.1 | [01-server-governance.md](p2/01-server-governance.md) | 所有权、权限、配额、限流、审计、同步分页 | 无 |
+| P2.1 | [01-server-governance.md](p2/01-server-governance.md) + [01a-admin-screen.md](p2/01a-admin-screen.md) | 所有权、权限、配额、限流、审计、同步分页；Naruto UI 管理员面板 | 无 |
 | P2.2 | [02-media-availability.md](p2/02-media-availability.md) | 媒体指纹、缺失/不匹配提示、缩略图、可选分发 | P2.1 的 Wall 扩展字段 |
 | P2.3 | [03-media-library.md](p2/03-media-library.md) | 媒体元数据持久化、缩略图、文件夹监听、播放列表/收藏 | P2.2 的指纹/缩略图 |
 | P2.4 | [04-playback-pipeline.md](p2/04-playback-pipeline.md) | 解码预算、共享解码会话、共享纹理、音频设备收敛、硬件解码 | P2.1 配置骨架 |
