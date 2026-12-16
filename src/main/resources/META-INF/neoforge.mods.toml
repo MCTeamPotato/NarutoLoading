@@ -1,19 +1,20 @@
 modLoader = "javafml"
 loaderVersion = "[4,)"
-#issueTrackerURL = ""
+issueTrackerURL = "https://github.com/MCTeamPotato/NarutoLoading/issues"
 license = "LGPL-v3"
 
 [[mods]]
 modId = "narutoloading"
 version = "${version}"
 displayName = "NarutoLoading"
-#logoFile = "logo.png"
-authors = "Kasualix"
-#credits = ""
+logoFile = "logo.png"
+authors = "Kasualix, DeepSeek-V4.1-Flash"
+credits = "Video playback powered by FFmpeg; optional downloads by yt-dlp. Settings UI by Modern UI and Naruto UI."
 description = '''
+Video loading screens and in-world video walls for Minecraft.
 
+Replaces the splash, main menu and world-loading screens with your own video, sound included, and turns block frames into synchronised video walls. Bring your own files; no media is bundled.
 '''
-#logoFile = ""
 
 [[accessTransformers]]
 file = "META-INF/accesstransformer.cfg"
@@ -31,6 +32,6 @@ side = "CLIENT"
 [[dependencies.narutoloading]]
 modId = "narutoui"
 mandatory = false
-versionRange = "[1.20.1-1.10.0,)"
+versionRange = "[1.20.1-1.11.0,)"
 ordering = "AFTER"
 side = "CLIENT"

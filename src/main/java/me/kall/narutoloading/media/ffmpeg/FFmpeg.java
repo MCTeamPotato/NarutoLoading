@@ -13,6 +13,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class FFmpeg {
@@ -150,7 +151,7 @@ public final class FFmpeg {
             }
         }
 
-        return Executable.runCommand(ffmpeg, "-i", absPathStr, "-vn", "-acodec", "libvorbis", "-ac", "1", "-q:a", "4", "-y", absOutputStr) != null ? absOutputStr : null;
+        return Executable.runCommand(null, TimeUnit.MINUTES.toMillis(5L), ffmpeg, "-i", absPathStr, "-vn", "-acodec", "libvorbis", "-ac", "1", "-q:a", "4", "-y", absOutputStr) != null ? absOutputStr : null;
     }
 
     private static @Nullable Path regularFile(@NotNull String absPathStr, @NotNull String kind) {
@@ -180,7 +181,7 @@ public final class FFmpeg {
         String ffprobe = this.ffprobe.get();
         if (ffprobe == null) return null;
 
-        String output = Executable.runCommand(ffprobe, "-v", "quiet", "-select_streams", selector, "-show_entries", entries, "-of", "flat", absPathStr);
+        String output = Executable.runCommand(null, TimeUnit.SECONDS.toMillis(30L), ffprobe, "-v", "quiet", "-select_streams", selector, "-show_entries", entries, "-of", "flat", absPathStr);
         if (output == null || output.isEmpty()) return null;
 
         Map<String, String> values = new HashMap<>();

@@ -84,21 +84,26 @@ public final class WallGeometry {
         double upDotU = upProjX * uDirX + upProjY * uDirY + upProjZ * uDirZ;
         double upDotV = upProjX * vDirX + upProjY * vDirY + upProjZ * vDirZ;
 
+        boolean useU = isSquare && Math.abs(upDotU) >= Math.abs(upDotV);
+        double sign = signOf(useU ? upDotU : upDotV);
         double upX, upY, upZ, preRightX, preRightY, preRightZ;
-        if (isSquare) {
-            if (Math.abs(upDotU) >= Math.abs(upDotV)) {
-                double sign = upDotU >= 0 ? 1.0 : -1.0;
-                upX = uDirX * sign; upY = uDirY * sign; upZ = uDirZ * sign;
-                preRightX = vDirX; preRightY = vDirY; preRightZ = vDirZ;
-            } else {
-                double sign = upDotV >= 0 ? 1.0 : -1.0;
-                upX = vDirX * sign; upY = vDirY * sign; upZ = vDirZ * sign;
-                preRightX = uDirX; preRightY = uDirY; preRightZ = uDirZ;
-            }
+
+        if (useU) {
+            upX = uDirX * sign;
+            upY = uDirY * sign;
+            upZ = uDirZ * sign;
+
+            preRightX = vDirX;
+            preRightY = vDirY;
+            preRightZ = vDirZ;
         } else {
-            double sign = upDotV >= 0 ? 1.0 : -1.0;
-            upX = vDirX * sign; upY = vDirY * sign; upZ = vDirZ * sign;
-            preRightX = uDirX; preRightY = uDirY; preRightZ = uDirZ;
+            upX = vDirX * sign;
+            upY = vDirY * sign;
+            upZ = vDirZ * sign;
+
+            preRightX = uDirX;
+            preRightY = uDirY;
+            preRightZ = uDirZ;
         }
 
         double targetX = upY * normalZ - upZ * normalY;
@@ -109,9 +114,13 @@ public final class WallGeometry {
 
         double rightX, rightY, rightZ;
         if (alignDot >= 0) {
-            rightX = preRightX; rightY = preRightY; rightZ = preRightZ;
+            rightX = preRightX;
+            rightY = preRightY;
+            rightZ = preRightZ;
         } else {
-            rightX = -preRightX; rightY = -preRightY; rightZ = -preRightZ;
+            rightX = -preRightX;
+            rightY = -preRightY;
+            rightZ = -preRightZ;
         }
 
         Frame frame = new Frame(wall.centerX, wall.centerY, wall.centerZ, rightX, rightY, rightZ, upX, upY, upZ);
@@ -217,5 +226,10 @@ public final class WallGeometry {
         double localV = (toHitX * upVecX + toHitY * upVecY + toHitZ * upVecZ) / upVecLength;
 
         return localU >= 0 && localU <= 1 && localV >= 0 && localV <= 1 ? new Vec3(hitX, hitY, hitZ) : null;
+    }
+
+    @Contract(pure = true)
+    private static double signOf(double value) {
+        return value >= 0D ? 1.0 : -1.0;
     }
 }
