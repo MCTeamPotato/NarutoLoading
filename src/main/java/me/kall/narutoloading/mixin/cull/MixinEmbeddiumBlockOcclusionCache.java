@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = BlockOcclusionCache.class, remap = false)
-public abstract class MixinBlockOcclusionCache {
+public abstract class MixinEmbeddiumBlockOcclusionCache {
     @Inject(method = "shouldDrawSide", at = @At("RETURN"), cancellable = true, require = 0)
     private void hideForVideo(BlockState state, BlockGetter level, BlockPos pos, Direction facing, @NotNull CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ() && SurfaceTracker.hidesFace(pos, facing)) cir.setReturnValue(false);
