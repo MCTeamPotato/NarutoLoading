@@ -11,6 +11,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public final class NarutoProducers {
+    private static final long WORLD_MAX_BUFFER_BYTES = 256L * 1024L * 1024L;
+
     private NarutoProducers() {}
 
     @Contract("_, _ -> new")
@@ -25,7 +27,6 @@ public final class NarutoProducers {
 
     @Contract("_, _ -> new")
     public static @NotNull BufferFrameProducer buildWorldBuffer(@Nullable String ffmpeg, VideoArgs videoArgs) {
-        long maxBytes = Math.max(1L, NarutoConfig.worldBufferMb()) * 1024L * 1024L;
-        return new BufferFrameProducer(ffmpeg, videoArgs, VideoDecode.useHardware(), NarutoConfig.worldLimitWidth(), NarutoConfig.worldLimitHeight(), maxBytes);
+        return new BufferFrameProducer(ffmpeg, videoArgs, false, NarutoConfig.worldLimitWidth(), NarutoConfig.worldLimitHeight(), WORLD_MAX_BUFFER_BYTES);
     }
 }

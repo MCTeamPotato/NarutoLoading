@@ -18,13 +18,9 @@ public class NarutoConfig {
     public static final String SOURCES_DIR = "sourcesDir";
     public static final String SELECT_MODE = "selectMode";
     public static final String FIXED_NAME = "fixedName";
-    public static final String MEDIA_FAVORITES_ONLY = "mediaFavoritesOnly";
-    public static final String MEDIA_SORT = "mediaSort";
-    public static final String MEDIA_PLAYLIST = "mediaPlaylist";
     public static final String MUTE_MUSIC = "muteMusic";
     public static final String DEBUG_TIME_COSTS = "debugTimeCosts";
     public static final String DEBUG_TIME_COSTS_INTERVAL = "debugTimeCostsInterval";
-    public static final String DEBUG_OVERLAY = "debugOverlay";
     public static final String THEME = "theme";
     public static final String SHIMMER = "shimmer";
     public static final String SHIMMER_SPEED = "shimmerSpeed";
@@ -37,32 +33,25 @@ public class NarutoConfig {
     public static final String FADE_IN_STEP = "fadeInStep";
     public static final String WORLD_MAX_WIDTH = "worldMaxWidth";
     public static final String WORLD_MAX_HEIGHT = "worldMaxHeight";
-    public static final String WORLD_VIDEO_DISTANCE = "worldVideoDistance";
-    public static final String WORLD_FULL_RATE_DISTANCE = "worldFullRateDistance";
-    public static final String WORLD_DISTANT_FPS = "worldDistantFps";
-    public static final String WORLD_DECODE_BUDGET = "worldDecodeBudget";
-    public static final String WORLD_BUFFER_MB = "worldBufferMb";
-    public static final String GLOBAL_DECODE_BUFFER_MB = "globalDecodeBufferMb";
-    public static final String MAX_CONCURRENT_DECODERS = "maxConcurrentDecoders";
-    public static final String DECODER_STALL_TIMEOUT_SEC = "decoderStallTimeoutSec";
-    public static final String VIDEO_DECODE_MODE = "videoDecodeMode";
-    public static final String WORLD_PAUSE_OFFSCREEN = "worldPauseOffscreen";
+    public static final String WORLD_ACTIVE_DISTANCE = "worldActiveDistance";
+    public static final String WORLD_MAX_ACTIVE = "worldMaxActive";
+    public static final String WORLD_CULL_INVISIBLE = "worldCullInvisible";
     public static final String WORLD_CULL_FACES = "worldCullFaces";
     public static final String WORLD_LIGHT_ENABLED = "worldLightEnabled";
     public static final String WORLD_AUDIO_ENABLED = "worldAudioEnabled";
     public static final String WORLD_VOLUME = "worldVolume";
-    public static final String WORLD_AUDIBLE_DISTANCE = "worldAudibleDistance";
-    public static final String WORLD_MAX_AUDIBLE = "worldMaxAudible";
+    public static final String WORLD_AUDIO_MAX_DISTANCE = "worldAudioMaxDistance";
+    public static final String WORLD_MAX_AUDIO = "worldMaxAudio";
 
     private static final Config CONFIG = create();
 
     private static @NotNull Config create() {
         try {
             Config config = defaults(Config.builder().file("config/narutoloading.properties")).autoCreate(true).build();
-            return retire(config, "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldAudioMaxDistance", "worldMaxAudio");
+            return retire(config, "bufferSeconds", "worldBufferSeconds");
         } catch (Throwable throwable) {
             System.err.println("[NarutoLoading] Exception loading the config file, falling back to in-memory defaults: " + throwable.getMessage());
-            return retire(defaults(Config.builder()).build(), "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldAudioMaxDistance", "worldMaxAudio");
+            return retire(defaults(Config.builder()).build(), "bufferSeconds", "worldBufferSeconds");
         }
     }
 
@@ -118,18 +107,6 @@ public class NarutoConfig {
         return NarutoSettings.FIXED_NAME.read(CONFIG);
     }
 
-    public static boolean mediaFavoritesOnly() {
-        return NarutoSettings.MEDIA_FAVORITES_ONLY.read(CONFIG);
-    }
-
-    public static MediaRepository.@NotNull Sort mediaSort() {
-        return NarutoSettings.MEDIA_SORT.read(CONFIG);
-    }
-
-    public static @NotNull String mediaPlaylist() {
-        return NarutoSettings.MEDIA_PLAYLIST.read(CONFIG);
-    }
-
     public static boolean muteMusic() {
         return NarutoSettings.MUTE_MUSIC.read(CONFIG);
     }
@@ -140,10 +117,6 @@ public class NarutoConfig {
 
     public static int debugTimeCostsInterval() {
         return NarutoSettings.DEBUG_TIME_COSTS_INTERVAL.read(CONFIG);
-    }
-
-    public static boolean debugOverlay() {
-        return NarutoSettings.DEBUG_OVERLAY.read(CONFIG);
     }
 
     public static boolean shimmer() {
@@ -190,44 +163,16 @@ public class NarutoConfig {
         return NarutoSettings.WORLD_MAX_HEIGHT.read(CONFIG);
     }
 
-    public static int worldVideoDistance() {
-        return NarutoSettings.WORLD_VIDEO_DISTANCE.read(CONFIG);
+    public static int worldActiveDistance() {
+        return NarutoSettings.WORLD_ACTIVE_DISTANCE.read(CONFIG);
     }
 
-    public static int worldFullRateDistance() {
-        return NarutoSettings.WORLD_FULL_RATE_DISTANCE.read(CONFIG);
+    public static int worldMaxActive() {
+        return NarutoSettings.WORLD_MAX_ACTIVE.read(CONFIG);
     }
 
-    public static int worldDistantFps() {
-        return NarutoSettings.WORLD_DISTANT_FPS.read(CONFIG);
-    }
-
-    public static int worldDecodeBudget() {
-        return NarutoSettings.WORLD_DECODE_BUDGET.read(CONFIG);
-    }
-
-    public static int worldBufferMb() {
-        return NarutoSettings.WORLD_BUFFER_MB.read(CONFIG);
-    }
-
-    public static int globalDecodeBufferMb() {
-        return NarutoSettings.GLOBAL_DECODE_BUFFER_MB.read(CONFIG);
-    }
-
-    public static int maxConcurrentDecoders() {
-        return NarutoSettings.MAX_CONCURRENT_DECODERS.read(CONFIG);
-    }
-
-    public static int decoderStallTimeoutSec() {
-        return NarutoSettings.DECODER_STALL_TIMEOUT_SEC.read(CONFIG);
-    }
-
-    public static @NotNull String videoDecodeMode() {
-        return NarutoSettings.VIDEO_DECODE_MODE.read(CONFIG);
-    }
-
-    public static boolean worldPauseOffscreen() {
-        return NarutoSettings.WORLD_PAUSE_OFFSCREEN.read(CONFIG);
+    public static boolean worldCullInvisible() {
+        return NarutoSettings.WORLD_CULL_INVISIBLE.read(CONFIG);
     }
 
     public static boolean cullFaces() {
@@ -246,12 +191,12 @@ public class NarutoConfig {
         return NarutoSettings.WORLD_VOLUME.read(CONFIG);
     }
 
-    public static int worldAudibleDistance() {
-        return NarutoSettings.WORLD_AUDIBLE_DISTANCE.read(CONFIG);
+    public static int worldAudioMaxDistance() {
+        return NarutoSettings.WORLD_AUDIO_MAX_DISTANCE.read(CONFIG);
     }
 
-    public static int worldMaxAudible() {
-        return NarutoSettings.WORLD_MAX_AUDIBLE.read(CONFIG);
+    public static int worldMaxAudio() {
+        return NarutoSettings.WORLD_MAX_AUDIO.read(CONFIG);
     }
 
     public static @NotNull Map<Setting<?>, Object> snapshot() {

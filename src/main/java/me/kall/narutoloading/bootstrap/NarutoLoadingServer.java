@@ -4,7 +4,6 @@ import me.kall.narutoloading.NarutoLoading;
 import me.kall.narutoloading.wall.server.WallCommands;
 import me.kall.narutoloading.wall.server.WallBuilder;
 import me.kall.narutoloading.wall.server.WallInteractions;
-import me.kall.narutoloading.wall.server.WallRateLimiter;
 import me.kall.narutoloading.wall.server.WallValidation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -46,9 +45,7 @@ public final class NarutoLoadingServer {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.@NotNull PlayerLoggedOutEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        WallBuilder.forget(player.getUUID());
-        WallRateLimiter.forget(player.getUUID());
+        if (event.getEntity() instanceof ServerPlayer player) WallBuilder.forget(player.getUUID());
     }
 
     @SubscribeEvent

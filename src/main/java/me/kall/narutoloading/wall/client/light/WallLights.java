@@ -46,12 +46,12 @@ public final class WallLights {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
 
-        if (level == null || !NarutoConfig.worldLightEnabled() || !wall.settings().light() || !wall.identity().dimension().equals(level.dimension().location())) {
+        if (level == null || !NarutoConfig.worldLightEnabled() || !wall.light || !wall.dimension.equals(level.dimension().location())) {
             release(wall);
             return;
         }
 
-        double distance = wall.shape().bounds().distanceToSqr(minecraft.gameRenderer.getMainCamera().getPosition());
+        double distance = wall.bounds.distanceToSqr(minecraft.gameRenderer.getMainCamera().getPosition());
         if (distance > (double) MAX_DISTANCE * MAX_DISTANCE) {
             release(wall);
             return;
@@ -125,10 +125,10 @@ public final class WallLights {
         int index = 0;
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
-                positions[index++] = switch (wall.shape().axisThickness()) {
-                    case X -> BlockPos.asLong(wall.shape().minX(), wall.shape().minY() + row, wall.shape().minZ() + col);
-                    case Y -> BlockPos.asLong(wall.shape().minX() + col, wall.shape().minY(), wall.shape().minZ() + row);
-                    default -> BlockPos.asLong(wall.shape().minX() + col, wall.shape().minY() + row, wall.shape().minZ());
+                positions[index++] = switch (wall.axisThickness) {
+                    case X -> BlockPos.asLong(wall.minX, wall.minY + row, wall.minZ + col);
+                    case Y -> BlockPos.asLong(wall.minX + col, wall.minY, wall.minZ + row);
+                    default -> BlockPos.asLong(wall.minX + col, wall.minY + row, wall.minZ);
                 };
             }
         }

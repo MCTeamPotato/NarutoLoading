@@ -47,7 +47,6 @@ final class DownloadCard {
 
     private final Runnable stateListener = this::onStateChanged;
     private final AtomicBoolean renderPending = new AtomicBoolean();
-    private final AtomicBoolean cancelRequested = new AtomicBoolean();
 
     private boolean subscribed;
 
@@ -138,7 +137,6 @@ final class DownloadCard {
 
         section.button("narutoloading.download.video", false, () -> this.start(true)).enabledWhen(this::canDownload);
         section.button("narutoloading.download.audio", true, () -> this.start(false)).enabledWhen(this::canDownload);
-        section.button("narutoloading.download.cancel", true, this::cancel).enabledWhen(() -> this.downloads.state().downloading());
 
         section.value("narutoloading.download.percent", value -> value < 0 ? "—" : value + "%", () -> this.downloads.state().percent());
 
@@ -215,15 +213,10 @@ final class DownloadCard {
 
         String url = this.currentLink();
         String name = this.currentName();
-        if (!MediaNaming.isHttpUrl(url) || !MediaNaming.isSafeStem(name)) {
-            this.publishStatus(I18n.get("narutoloading.download.invalidInput"), true);
-            return;
-        }
+        if (url.isEmpty() || !isValidName(name)) return;
 
         DownloadState state = this.downloads.state();
         if (!state.begin()) return;
-
-        this.cancelRequested.set(false);
 
         state.status(I18n.get(video ? "narutoloading.download.start.video" : "narutoloading.download.start.audio"), false);
 
@@ -232,11 +225,6 @@ final class DownloadCard {
 
         future.whenComplete((result, throwable) -> {
             state.end();
-
-            if (this.cancelRequested.getAndSet(false)) {
-                state.status(I18n.get("narutoloading.download.cancelled"), false);
-                return;
-            }
 
             if (throwable != null) {
                 System.err.println("[NarutoLoading] Exception downloading " + url + ": " + throwable.getMessage());
@@ -267,16 +255,6 @@ final class DownloadCard {
 
             this.publishStatus(I18n.get("narutoloading.download.unplayable", name), true);
         });
-    }
-
-    private void cancel() {
-        this.cancelRequested.set(true);
-        if (!this.downloads.cancel()) {
-            this.cancelRequested.set(false);
-            return;
-        }
-
-        this.downloads.state().status(I18n.get("narutoloading.download.cancelled"), false);
     }
 
     private void onOutputLine(@NotNull String line) {
@@ -338,7 +316,7 @@ final class DownloadCard {
     }
 
     private boolean canDownload() {
-        return this.executable != null && !this.downloads.state().downloading() && MediaNaming.isHttpUrl(this.currentLink()) && MediaNaming.isSafeStem(this.currentName());
+        return this.executable != null && !this.downloads.state().downloading() && !this.currentLink().isEmpty() && isValidName(this.currentName());
     }
 
     private @NotNull String currentLink() {
@@ -407,7 +385,15 @@ final class DownloadCard {
     }
 
     private static boolean isValidName(@NotNull String value) {
-        return MediaNaming.isSafeStem(value);
+        String trimmed = value.trim();
+        if (trimmed.isEmpty() || trimmed.equals(".") || trimmed.equals("..")) return false;
+
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            if (c < ' ' || "/\\:*?\"<>|".indexOf(c) >= 0) return false;
+        }
+
+        return true;
     }
 
     private static @NotNull String rootMessage(@NotNull Throwable throwable) {

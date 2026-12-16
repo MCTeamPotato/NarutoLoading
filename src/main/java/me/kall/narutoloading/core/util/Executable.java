@@ -8,120 +8,46 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 public final class Executable {
-    public static final long DEFAULT_TIMEOUT_MILLIS = TimeUnit.MINUTES.toMillis(30L);
-    private static final int MAX_OUTPUT_CHARS = 512 * 1024;
-
     private Executable() {}
 
-    public static final class Task {
-        private final AtomicBoolean cancelled = new AtomicBoolean();
-        private final AtomicReference<Process> process = new AtomicReference<>();
-
-        public boolean cancel() {
-            if (!this.cancelled.compareAndSet(false, true)) return false;
-
-            Process running = this.process.get();
-            if (running != null) kill(running);
-            return true;
-        }
-
-        public boolean cancelled() {
-            return this.cancelled.get();
-        }
-
-        private boolean attach(@NotNull Process running) {
-            this.process.set(running);
-            if (!this.cancelled.get()) return true;
-
-            kill(running);
-            return false;
-        }
-
-        private void detach(@NotNull Process running) {
-            this.process.compareAndSet(running, null);
-        }
-    }
-
     public static @Nullable String runCommand(@Nullable Consumer<String> outputLineConsumer, @Nullable List<String> command) {
-        return runCommand(outputLineConsumer, null, DEFAULT_TIMEOUT_MILLIS, command);
-    }
-
-    public static @Nullable String runCommand(@Nullable Consumer<String> outputLineConsumer, long timeoutMillis, String @NotNull ... command) {
-        if (command.length == 0) return null;
-        return runCommand(outputLineConsumer, null, timeoutMillis, List.of(command));
-    }
-
-    public static @Nullable String runCommand(@Nullable Consumer<String> outputLineConsumer, @Nullable Task task, long timeoutMillis, String @NotNull ... command) {
-        if (command.length == 0) return null;
-        return runCommand(outputLineConsumer, task, timeoutMillis, List.of(command));
-    }
-
-    public static @Nullable String runCommand(@Nullable Consumer<String> outputLineConsumer, @Nullable Task task, long timeoutMillis, @Nullable List<String> command) {
         if (command == null || command.isEmpty()) return null;
-        if (task != null && task.cancelled()) return null;
 
         Process process;
 
         try {
             process = new ProcessBuilder(command).redirectErrorStream(true).start();
         } catch (IOException exception) {
-            NarutoLog.error("Exception starting command {}: {}", Arrays.toString(command.toArray()), exception.getMessage(), exception);
+            System.err.println("[NarutoLoading] Exception starting command " + Arrays.toString(command.toArray()) + " : " + exception.getMessage());
+            exception.printStackTrace(System.err);
             return null;
         }
 
-        if (task != null && !task.attach(process)) return null;
-
-        AtomicBoolean timedOut = new AtomicBoolean();
-        Thread watchdog = startWatchdog(process, timeoutMillis, timedOut);
         StringBuilder output = new StringBuilder();
-        boolean truncated = false;
-
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))){
             String line;
             while ((line = reader.readLine()) != null) {
                 if (outputLineConsumer != null) outputLineConsumer.accept(line);
-
-                if (truncated) continue;
-
-                if (output.length() + line.length() + 1 > MAX_OUTPUT_CHARS) {
-                    truncated = true;
-                    continue;
-                }
-
-                output.append(line.trim()).append('\n');
+                output.append(line.trim()).append("\n");
             }
         } catch (IOException exception) {
-            NarutoLog.error("Exception consuming input stream of command {}: {}", Arrays.toString(command.toArray()), exception.getMessage(), exception);
-            return null;
-        } finally {
-            watchdog.interrupt();
-            if (task != null) task.detach(process);
-        }
-
-        if (timedOut.get()) {
-            NarutoLog.error("Command {} timed out after {} ms and was stopped.", Arrays.toString(command.toArray()), timeoutMillis);
-            return null;
-        }
-
-        if (task != null && task.cancelled()) {
-            NarutoLog.warn("Command {} was cancelled.", Arrays.toString(command.toArray()));
+            System.err.println("[NarutoLoading] Exception consuming input stream of command " + Arrays.toString(command.toArray()) + " : " + exception.getMessage());
+            exception.printStackTrace(System.err);
             return null;
         }
 
         try {
             int exitCode = process.waitFor();
             if (exitCode != 0) {
-                NarutoLog.error("Command {} exited with code {}.", Arrays.toString(command.toArray()), exitCode);
+                System.err.println("[NarutoLoading] Command " + Arrays.toString(command.toArray()) + " exited with code " + exitCode + ". Read log for details.");
                 return null;
             }
         } catch (InterruptedException exception) {
-            NarutoLog.error("The execution thread of command {} is interrupted.", Arrays.toString(command.toArray()), exception);
+            System.err.println("[NarutoLoading] The execution thread of command " + Arrays.toString(command.toArray()) + " is interrupted: " + exception.getMessage());
+            exception.printStackTrace(System.err);
             Thread.currentThread().interrupt();
             return null;
         }
@@ -130,28 +56,11 @@ public final class Executable {
     }
 
     public static @Nullable String runCommand(String @NotNull ... command) {
-        return runCommand(null, DEFAULT_TIMEOUT_MILLIS, command);
+        return runCommand(null, command);
     }
 
-    private static @NotNull Thread startWatchdog(@NotNull Process process, long timeoutMillis, @NotNull AtomicBoolean timedOut) {
-        Thread watchdog = new Thread(() -> {
-            try {
-                if (!process.waitFor(Math.max(1L, timeoutMillis), TimeUnit.MILLISECONDS)) {
-                    timedOut.set(true);
-                    kill(process);
-                }
-            } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
-            }
-        }, "NarutoCommandWatchdog-" + System.nanoTime());
-
-        watchdog.setDaemon(true);
-        watchdog.start();
-        return watchdog;
-    }
-
-    private static void kill(@NotNull Process process) {
-        process.descendants().forEach(ProcessHandle::destroyForcibly);
-        process.destroyForcibly();
+    public static @Nullable String runCommand(@Nullable Consumer<String> outputLineConsumer, String @NotNull ... command) {
+        if (command.length == 0) return null;
+        return runCommand(outputLineConsumer, List.of(command));
     }
 }

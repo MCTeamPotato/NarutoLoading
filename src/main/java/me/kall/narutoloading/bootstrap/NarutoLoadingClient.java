@@ -5,17 +5,13 @@ import it.unimi.dsi.fastutil.objects.Object2LongMap;
 import it.unimi.dsi.fastutil.objects.Object2LongMaps;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import me.kall.narutoloading.NarutoLoading;
-import me.kall.narutoloading.config.NarutoConfig;
-import me.kall.narutoloading.core.metrics.NarutoMetrics;
 import me.kall.narutoloading.client.input.NarutoKeys;
 import me.kall.narutoloading.client.overlay.Substitution;
 import me.kall.narutoloading.client.fade.FadeCenter;
 import me.kall.narutoloading.client.ui.NarutoScreen;
 import me.kall.narutoloading.client.input.PasteListener;
-import me.kall.narutoloading.network.handler.ClientPacketHandler;
 import me.kall.narutoloading.playback.early.EarlySessionHandoff;
 import me.kall.narutoloading.wall.client.WallDebugCommand;
-import me.kall.narutoloading.wall.client.NarutoStatsCommand;
 import me.kall.narutoloading.wall.client.cull.SurfaceTracker;
 import me.kall.narutoloading.wall.client.light.WallLights;
 import me.kall.narutoloading.wall.client.WallManager;
@@ -23,7 +19,6 @@ import me.kall.narutoloading.wall.client.render.WallRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -76,20 +71,11 @@ public class NarutoLoadingClient {
     @SubscribeEvent
     public static void registerClientCommands(@NotNull RegisterClientCommandsEvent event) {
         WallDebugCommand.register(event.getDispatcher());
-        NarutoStatsCommand.register(event.getDispatcher());
-    }
-
-    @SubscribeEvent
-    public static void debugText(@NotNull CustomizeGuiOverlayEvent.DebugText event) {
-        if (!NarutoConfig.debugOverlay()) return;
-
-        for (String line : NarutoMetrics.clientSummary().split("\n")) event.getLeft().add(line);
     }
 
     @SubscribeEvent
     public static void logOut(ClientPlayerNetworkEvent.@NotNull LoggingOut event) {
         WallManager.clearRemote();
-        ClientPacketHandler.resetSyncs();
     }
 
     @SubscribeEvent

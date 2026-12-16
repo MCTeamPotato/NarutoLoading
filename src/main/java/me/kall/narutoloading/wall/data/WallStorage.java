@@ -2,8 +2,6 @@ package me.kall.narutoloading.wall.data;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import me.kall.narutoloading.wall.Wall;
-import me.kall.narutoloading.wall.WallIdentity;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -14,22 +12,17 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 public final class WallStorage extends SavedData {
     public static final String DATA_NAME = "NarutoLoadingWalls";
     private static final String WALLS_KEY = "Walls";
 
     private final ResourceLocation dimension;
-    private final Map<WallIdentity, Wall> walls = new LinkedHashMap<>();
+    private final Map<Wall, Wall> walls = new LinkedHashMap<>();
     private final Long2ObjectOpenHashMap<Wall> positions = new Long2ObjectOpenHashMap<>();
-    private final Map<UUID, Integer> ownerCounts = new HashMap<>();
-
-    private int total;
 
     private WallStorage(@NotNull ResourceLocation dimension) {
         this.dimension = dimension;
@@ -51,7 +44,7 @@ public final class WallStorage extends SavedData {
     }
 
     public void update(@NotNull Wall wall) {
-        Wall previous = this.walls.remove(wall.identity());
+        Wall previous = this.walls.remove(wall);
         if (previous != null) this.unindex(previous);
 
         this.install(wall);
@@ -59,7 +52,7 @@ public final class WallStorage extends SavedData {
     }
 
     public void remove(@NotNull Wall wall) {
-        Wall previous = this.walls.remove(wall.identity());
+        Wall previous = this.walls.remove(wall);
         if (previous == null) return;
 
         this.unindex(previous);
@@ -71,50 +64,25 @@ public final class WallStorage extends SavedData {
     }
 
     public @Nullable Wall get(long @NotNull [] corners) {
-        WallIdentity identity = identityOf(corners);
-        return identity == null ? null : this.walls.get(identity);
+        Wall key = Wall.fromCorners(corners, this.dimension);
+        return key == null ? null : this.walls.get(key);
     }
 
     public @NotNull List<Wall> all() {
         return new ArrayList<>(this.walls.values());
     }
 
-    public int count() {
-        return this.total;
-    }
-
-    public int countOwnedBy(@NotNull UUID owner) {
-        return this.ownerCounts.getOrDefault(owner, 0);
-    }
-
     private void install(@NotNull Wall wall) {
-        Wall previous = this.walls.put(wall.identity(), wall);
-        if (previous != null) this.unindex(previous);
+        this.walls.put(wall, wall);
 
         for (long position : wall.areaInvolved()) {
             if (!this.positions.containsKey(position)) this.positions.put(position, wall);
         }
-
-        this.total++;
-        if (wall.settings().owner() != null) this.ownerCounts.merge(wall.settings().owner(), 1, Integer::sum);
     }
 
     private void unindex(@NotNull Wall wall) {
         for (long position : wall.areaInvolved()) {
             if (this.positions.get(position) == wall) this.positions.remove(position);
-        }
-
-        this.total = Math.max(0, this.total - 1);
-        if (wall.settings().owner() != null) this.ownerCounts.computeIfPresent(wall.settings().owner(), (owner, count) -> count <= 1 ? null : count - 1);
-    }
-
-    private @Nullable WallIdentity identityOf(long @NotNull [] corners) {
-        if (corners.length != 4) return null;
-
-        try {
-            return WallIdentity.of(BlockPos.of(corners[0]), BlockPos.of(corners[1]), BlockPos.of(corners[2]), BlockPos.of(corners[3]), this.dimension);
-        } catch (RuntimeException exception) {
-            return null;
         }
     }
 

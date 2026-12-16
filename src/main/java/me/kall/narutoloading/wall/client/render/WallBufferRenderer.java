@@ -8,7 +8,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import me.kall.narutoloading.NarutoLoading;
-import me.kall.narutoloading.core.metrics.NarutoMetrics;
 import me.kall.narutoloading.playback.render.CustomShaderDraw;
 import me.kall.narutoloading.playback.render.FrameRenderer;
 import me.kall.narutoloading.playback.render.Loading;
@@ -54,7 +53,6 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
     private int framebuffer;
     private int width;
     private int height;
-    private String placeholderKey = "";
 
     public WallBufferRenderer(@NotNull Wall wall) {
         this.wall = wall;
@@ -71,7 +69,7 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
 
         this.planes = new YuvTextures(width, height);
         this.texture = new DynamicTexture(width, height, false);
-        this.location = ResourceLocation.fromNamespaceAndPath(NarutoLoading.MOD_ID, "wall_buffer_" + this.wall.identity().id());
+        this.location = ResourceLocation.fromNamespaceAndPath(NarutoLoading.MOD_ID, "wall_buffer_" + this.wall.id);
         Minecraft.getInstance().getTextureManager().register(this.location, this.texture);
 
         this.framebuffer = glGenFramebuffers();
@@ -96,30 +94,11 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
     }
 
     @Override
-    public void placeholder(@NotNull String title, @NotNull String subtitle) {
-        String key = title + '\u0000' + subtitle;
-        if (key.equals(this.placeholderKey) && this.planes != null) return;
-
-        int width = 512;
-        int height = Math.max(96, Math.min(512, (int) Math.round(512D * this.wall.faceHeight() / Math.max(1, this.wall.faceWidth()))));
-
-        this.setup(width, height, 0D, true);
-        if (this.planes == null) return;
-
-        this.planes.upload(Loading.text(width, height, title, subtitle));
-        this.convert();
-        this.placeholderKey = key;
-    }
-
-    @Override
     public void update(int width, int height, @Nullable ByteBuffer frame) {
         if (frame == null || this.planes == null) return;
 
-        long start = System.nanoTime();
         this.planes.upload(frame);
         this.convert();
-        NarutoMetrics.frameUploaded(System.nanoTime() - start);
-        this.placeholderKey = "";
         WallLights.sample(this.wall, width, height, frame);
     }
 
@@ -138,7 +117,7 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
         VertexConsumer consumer = bufferSource.getBuffer(renderType);
 
         WallGeometry.Coords coords = WallGeometry.computeCoords(this.wall, camera);
-        SurfaceTracker.track(this.wall.identity().dimension(), coords);
+        SurfaceTracker.track(this.wall.dimension, coords);
 
         vertex(consumer, pose, normal, coords.bottomFromX(), coords.bottomFromY(), coords.bottomFromZ(), coords.u0(), coords.v0(), coords.normalX(), coords.normalY(), coords.normalZ());
         vertex(consumer, pose, normal, coords.bottomToX(), coords.bottomToY(), coords.bottomToZ(), coords.u1(), coords.v1(), coords.normalX(), coords.normalY(), coords.normalZ());
@@ -209,8 +188,6 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
     }
 
     private void release() {
-        this.placeholderKey = "";
-
         if (this.location != null) {
             Minecraft.getInstance().getTextureManager().release(this.location);
             this.location = null;

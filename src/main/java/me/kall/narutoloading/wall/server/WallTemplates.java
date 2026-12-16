@@ -27,8 +27,8 @@ public final class WallTemplates {
         List<CompoundTag> walls = new ArrayList<>();
 
         for (Wall wall : WallStorage.get(level).all()) {
-            if (wall.shape().minX() < min.getX() || wall.shape().minY() < min.getY() || wall.shape().minZ() < min.getZ()) continue;
-            if (wall.shape().maxX() > max.getX() + 1 || wall.shape().maxY() > max.getY() + 1 || wall.shape().maxZ() > max.getZ() + 1) continue;
+            if (wall.minX < min.getX() || wall.minY < min.getY() || wall.minZ < min.getZ()) continue;
+            if (wall.maxX > max.getX() + 1 || wall.maxY > max.getY() + 1 || wall.maxZ > max.getZ() + 1) continue;
 
             walls.add(relative(wall, min));
         }
@@ -64,11 +64,9 @@ public final class WallTemplates {
 
         CompoundTag tag = new CompoundTag();
         tag.putLongArray(Wall.CORNERS_KEY, corners);
-        tag.putString(Wall.MEDIA_KEY, wall.settings().media());
-        tag.putFloat(Wall.VOLUME_KEY, wall.settings().volume());
-        tag.putBoolean(Wall.LIGHT_KEY, wall.settings().light());
-        if (!wall.settings().mediaSha256().isBlank()) tag.putString(Wall.MEDIA_SHA256_KEY, wall.settings().mediaSha256());
-        if (wall.settings().mediaSize() > 0L) tag.putLong(Wall.MEDIA_SIZE_KEY, wall.settings().mediaSize());
+        tag.putString(Wall.MEDIA_KEY, wall.media);
+        tag.putFloat(Wall.VOLUME_KEY, wall.volume);
+        tag.putBoolean(Wall.LIGHT_KEY, wall.light);
         return tag;
     }
 }

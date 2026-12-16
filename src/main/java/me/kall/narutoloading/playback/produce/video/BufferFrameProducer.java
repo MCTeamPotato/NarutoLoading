@@ -32,7 +32,6 @@ public final class BufferFrameProducer extends AbstractFrameProducer<ByteBuffer>
     @Override
     protected void onSetup(double seekTo) {
         super.onSetup(seekTo);
-        if (this.budgetDenied()) return;
 
         int preallocate = Math.min(this.bufferCapacity, this.warmFrames);
 

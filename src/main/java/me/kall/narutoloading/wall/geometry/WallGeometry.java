@@ -17,7 +17,7 @@ public final class WallGeometry {
             double topFromX, double topFromY, double topFromZ, float u3, float v3
     ) {}
 
-    public static final double OFFSET = 0.005D;
+    private static final double OFFSET = 0.005D;
 
     private WallGeometry() {}
 
@@ -28,8 +28,8 @@ public final class WallGeometry {
 
         double camX = camVec.x, camY = camVec.y, camZ = camVec.z;
 
-        int minX = wall.shape().minX(), minY = wall.shape().minY(), minZ = wall.shape().minZ();
-        int maxX = wall.shape().maxX(), maxY = wall.shape().maxY(), maxZ = wall.shape().maxZ();
+        int minX = wall.minX, minY = wall.minY, minZ = wall.minZ;
+        int maxX = wall.maxX, maxY = wall.maxY, maxZ = wall.maxZ;
 
         double[] corners = wall.sortedCorners(camX, camY, camZ, upVec);
 
@@ -39,7 +39,7 @@ public final class WallGeometry {
         double topToX = corners[9], topToY = corners[10], topToZ = corners[11];
 
         double normalX = 0, normalY = 0, normalZ = 0;
-        switch (wall.shape().axisThickness()) {
+        switch (wall.axisThickness) {
             case X -> normalX = Math.abs(camX - minX) < Math.abs(camX - maxX) ? -1 : 1;
             case Y -> normalY = Math.abs(camY - minY) < Math.abs(camY - maxY) ? -1 : 1;
             case Z -> normalZ = Math.abs(camZ - minZ) < Math.abs(camZ - maxZ) ? -1 : 1;
@@ -84,26 +84,21 @@ public final class WallGeometry {
         double upDotU = upProjX * uDirX + upProjY * uDirY + upProjZ * uDirZ;
         double upDotV = upProjX * vDirX + upProjY * vDirY + upProjZ * vDirZ;
 
-        boolean useU = isSquare && Math.abs(upDotU) >= Math.abs(upDotV);
-        double sign = signOf(useU ? upDotU : upDotV);
         double upX, upY, upZ, preRightX, preRightY, preRightZ;
-
-        if (useU) {
-            upX = uDirX * sign;
-            upY = uDirY * sign;
-            upZ = uDirZ * sign;
-
-            preRightX = vDirX;
-            preRightY = vDirY;
-            preRightZ = vDirZ;
+        if (isSquare) {
+            if (Math.abs(upDotU) >= Math.abs(upDotV)) {
+                double sign = upDotU >= 0 ? 1.0 : -1.0;
+                upX = uDirX * sign; upY = uDirY * sign; upZ = uDirZ * sign;
+                preRightX = vDirX; preRightY = vDirY; preRightZ = vDirZ;
+            } else {
+                double sign = upDotV >= 0 ? 1.0 : -1.0;
+                upX = vDirX * sign; upY = vDirY * sign; upZ = vDirZ * sign;
+                preRightX = uDirX; preRightY = uDirY; preRightZ = uDirZ;
+            }
         } else {
-            upX = vDirX * sign;
-            upY = vDirY * sign;
-            upZ = vDirZ * sign;
-
-            preRightX = uDirX;
-            preRightY = uDirY;
-            preRightZ = uDirZ;
+            double sign = upDotV >= 0 ? 1.0 : -1.0;
+            upX = vDirX * sign; upY = vDirY * sign; upZ = vDirZ * sign;
+            preRightX = uDirX; preRightY = uDirY; preRightZ = uDirZ;
         }
 
         double targetX = upY * normalZ - upZ * normalY;
@@ -114,16 +109,12 @@ public final class WallGeometry {
 
         double rightX, rightY, rightZ;
         if (alignDot >= 0) {
-            rightX = preRightX;
-            rightY = preRightY;
-            rightZ = preRightZ;
+            rightX = preRightX; rightY = preRightY; rightZ = preRightZ;
         } else {
-            rightX = -preRightX;
-            rightY = -preRightY;
-            rightZ = -preRightZ;
+            rightX = -preRightX; rightY = -preRightY; rightZ = -preRightZ;
         }
 
-        Frame frame = new Frame(wall.shape().centerX(), wall.shape().centerY(), wall.shape().centerZ(), rightX, rightY, rightZ, upX, upY, upZ);
+        Frame frame = new Frame(wall.centerX, wall.centerY, wall.centerZ, rightX, rightY, rightZ, upX, upY, upZ);
 
         float u0 = frame.u(bottomFromX, bottomFromY, bottomFromZ), v0 = frame.v(bottomFromX, bottomFromY, bottomFromZ);
         float u1 = frame.u(bottomToX, bottomToY, bottomToZ), v1 = frame.v(bottomToX, bottomToY, bottomToZ);
@@ -157,17 +148,17 @@ public final class WallGeometry {
 
     @Nullable
     public static Vec3 getIntersection(@NotNull Vec3 origin, @NotNull Vec3 direction, @NotNull Wall wall) {
-        double leftBottomX = wall.identity().leftBottom().getX();
-        double leftBottomY = wall.identity().leftBottom().getY();
-        double leftBottomZ = wall.identity().leftBottom().getZ();
+        double leftBottomX = wall.leftBottom.getX();
+        double leftBottomY = wall.leftBottom.getY();
+        double leftBottomZ = wall.leftBottom.getZ();
 
-        double rightBottomX = wall.identity().rightBottom().getX();
-        double rightBottomY = wall.identity().rightBottom().getY();
-        double rightBottomZ = wall.identity().rightBottom().getZ();
+        double rightBottomX = wall.rightBottom.getX();
+        double rightBottomY = wall.rightBottom.getY();
+        double rightBottomZ = wall.rightBottom.getZ();
 
-        double leftTopX = wall.identity().leftTop().getX();
-        double leftTopY = wall.identity().leftTop().getY();
-        double leftTopZ = wall.identity().leftTop().getZ();
+        double leftTopX = wall.leftTop.getX();
+        double leftTopY = wall.leftTop.getY();
+        double leftTopZ = wall.leftTop.getZ();
 
         double originX = origin.x;
         double originY = origin.y;
@@ -226,10 +217,5 @@ public final class WallGeometry {
         double localV = (toHitX * upVecX + toHitY * upVecY + toHitZ * upVecZ) / upVecLength;
 
         return localU >= 0 && localU <= 1 && localV >= 0 && localV <= 1 ? new Vec3(hitX, hitY, hitZ) : null;
-    }
-
-    @Contract(pure = true)
-    private static double signOf(double value) {
-        return value >= 0D ? 1.0 : -1.0;
     }
 }

@@ -15,7 +15,7 @@ public final class WallRules {
 
     public static boolean tooFar(@NotNull ServerPlayer player, @NotNull Wall wall) {
         double limit = ServerConfig.editDistance();
-        return !(wall.shape().bounds().distanceToSqr(player.position()) <= limit * limit);
+        return !(wall.bounds.distanceToSqr(player.position()) <= limit * limit);
     }
 
     public static boolean isIllegal(@NotNull String media) {
@@ -24,20 +24,6 @@ public final class WallRules {
         for (int index = 0; index < media.length(); index++) {
             char character = media.charAt(index);
             if (character < 0x20 || character == '/' || character == '\\') return true;
-        }
-
-        return false;
-    }
-
-    public static boolean isIllegalFingerprint(@NotNull String sha256, long size) {
-        if (size < 0L) return true;
-        if (sha256.isEmpty()) return false;
-        if (sha256.length() != 64) return true;
-
-        for (int index = 0; index < sha256.length(); index++) {
-            char character = sha256.charAt(index);
-            boolean hex = character >= '0' && character <= '9' || character >= 'a' && character <= 'f' || character >= 'A' && character <= 'F';
-            if (!hex) return true;
         }
 
         return false;

@@ -4,7 +4,6 @@ import me.kall.narutoloading.media.ffmpeg.data.AudioArgs;
 import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
 import me.kall.narutoloading.playback.render.FrameRenderer;
 import me.kall.narutoloading.playback.produce.audio.AudioProducer;
-import me.kall.narutoloading.playback.produce.VideoDecode;
 import me.kall.narutoloading.playback.produce.util.TimeLine;
 import me.kall.narutoloading.playback.produce.video.AbstractFrameProducer;
 import org.jetbrains.annotations.Nullable;
@@ -33,10 +32,6 @@ public abstract class AbstractTV<T> {
 
     private final AtomicLong setupNanos = new AtomicLong();
 
-    private volatile boolean videoPaused;
-    private volatile long videoIntervalNanos;
-    private volatile long lastVideoFrameNanos;
-
     public AbstractTV(FrameRenderer<T> renderer) {
         this.renderer = renderer;
     }
@@ -45,52 +40,7 @@ public abstract class AbstractTV<T> {
         return this.running.get();
     }
 
-    public void setVideoPaused(boolean paused) {
-        boolean changed = this.videoPaused != paused;
-        this.videoPaused = paused;
-        if (changed && !paused) this.lastVideoFrameNanos = 0L;
-    }
-
-    public void setVideoIntervalNanos(long intervalNanos) {
-        this.videoIntervalNanos = Math.max(0L, intervalNanos);
-    }
-
-    public synchronized void attachVideo(double seekTo) {
-        if (this.video.get() != null || !this.prerequisite()) return;
-
-        VideoArgs videoArgs = this.newVideoArgs();
-        if (videoArgs == null) return;
-
-        AbstractFrameProducer<T> video = this.buildVideo(videoArgs);
-        if (video == null) return;
-
-        this.video.set(video);
-        video.setup(seekTo);
-
-        if (video.off.get()) {
-            this.video.compareAndSet(video, null);
-            video.shutdown();
-            this.onVideoUnavailable(video.budgetDenied());
-            return;
-        }
-
-        int width = video.scaledWidth();
-        int height = video.scaledHeight();
-
-        this.renderer.setup(width, height, seekTo, false);
-
-        AbstractFrameProducer.Frame<T> frame = video.fetch(seekTo);
-        this.renderer.update(width, height, frame == null ? null : frame.data());
-
-        this.videoPaused = false;
-        this.lastVideoFrameNanos = 0L;
-        this.running.set(true);
-        video.eager();
-    }
-
     public abstract boolean prerequisite();
-
-    protected void onVideoUnavailable(boolean budgetDenied) {}
 
     public abstract @Nullable VideoArgs newVideoArgs();
     public abstract @Nullable AudioArgs newAudioArgs();
@@ -216,8 +166,6 @@ public abstract class AbstractTV<T> {
         if (newVideo != null && !warmVideo) newVideo.setup(seekTo);
         if (newAudio != null && newAudio.off.get()) newAudio.setup(seekTo);
 
-        boolean budgetDenied = newVideo != null && newVideo.budgetDenied();
-
         if (newVideo != null && newVideo.off.get()) {
             newVideo.shutdown();
             newVideo = null;
@@ -244,8 +192,6 @@ public abstract class AbstractTV<T> {
         }
 
         this.running.set(newVideo != null || newAudio != null);
-
-        if (budgetDenied) this.onVideoUnavailable(true);
     }
 
     public synchronized void tick() {
@@ -255,30 +201,16 @@ public abstract class AbstractTV<T> {
         AudioProducer audio = this.audio.get();
         TimeLine timeLine = this.timeLine.get();
 
-        if (video != null && video.consumeSoftwareRetry()) {
-            me.kall.narutoloading.playback.produce.            VideoDecode.fallBackToSoftware();
-            this.synchronize(true, timeLine == null ? 0D : timeLine.positionSec());
-            return;
-        }
-
         if (video != null) video.eager();
 
-        if (audio != null && video != null && !this.videoPaused && timeLine != null && !timeLine.isStarted() && !this.videoDelayed.get() && System.nanoTime() - this.setupNanos.get() >= VIDEO_WARM_TIMEOUT_NANOS) {
+        if (audio != null && video != null && timeLine != null && !timeLine.isStarted() && !this.videoDelayed.get() && System.nanoTime() - this.setupNanos.get() >= VIDEO_WARM_TIMEOUT_NANOS) {
             this.videoDelayed.set(true);
             System.err.println("[NarutoLoading] Video is not ready after " + (VIDEO_WARM_TIMEOUT_NANOS / 1_000_000_000L) + "s, letting audio start the clock.");
         }
 
-        if (audio != null && (video == null || this.videoPaused || this.videoDelayed.get() || (timeLine != null && timeLine.isStarted()))) audio.eager();
+        if (audio != null && (video == null || this.videoDelayed.get() || (timeLine != null && timeLine.isStarted()))) audio.eager();
 
-        if (timeLine == null) {
-            if (video != null || audio != null) {
-                this.stop(false, false);
-                this.setup(0D);
-            }
-
-            this.renderer.render();
-            return;
-        }
+        if (timeLine == null) return;
 
         if (timeLine.expired()) {
             this.synchronize(false, 0D);
@@ -292,14 +224,14 @@ public abstract class AbstractTV<T> {
         }
 
         if (!timeLine.isStarted()) {
-            this.renderer.render();
+            if (video != null) this.renderer.render();
             return;
         }
 
         if (video != null) {
-            if (!this.videoPaused && timeLine.nearEnd()) this.prewarm(video.args);
+            if (timeLine.nearEnd()) this.prewarm(video.args);
 
-            if (!this.videoPaused && this.videoFrameDue() && timeLine.due()) {
+            if (timeLine.due()) {
                 AbstractFrameProducer.Frame<T> frame = video.fetch(timeLine.positionSec());
 
                 if (video.consumeStarvation()) timeLine.detectLagSpike();
@@ -308,22 +240,9 @@ public abstract class AbstractTV<T> {
             }
 
             this.renderer.render();
-        } else {
-            this.renderer.render();
         }
 
         if (audio != null && timeLine.nearEnd()) this.nextAudioTask.compareAndSet(null, CompletableFuture.supplyAsync(() -> this.buildAudio(audio.args)));
-    }
-
-    private boolean videoFrameDue() {
-        long interval = this.videoIntervalNanos;
-        if (interval <= 0L) return true;
-
-        long now = System.nanoTime();
-        if (now - this.lastVideoFrameNanos < interval) return false;
-
-        this.lastVideoFrameNanos = now;
-        return true;
     }
 
     public synchronized void shutdown(boolean next) {

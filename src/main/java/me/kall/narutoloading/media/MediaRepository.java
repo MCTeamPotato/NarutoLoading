@@ -2,7 +2,6 @@ package me.kall.narutoloading.media;
 
 import me.kall.narutoloading.media.ffmpeg.data.AudioArgs;
 import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
-import me.kall.narutoloading.config.NarutoConfig;
 import me.kall.narutoloading.core.util.GamePaths;
 import org.apache.commons.io.FilenameUtils;
 import org.jetbrains.annotations.Contract;
@@ -45,19 +44,6 @@ public final class MediaRepository {
         }
     }
 
-    public enum Sort {
-        NAME, RECENT, DURATION;
-
-        public static @NotNull Sort parse(@Nullable String value) {
-            if (value == null) return NAME;
-            try {
-                return valueOf(value.trim().toUpperCase(Locale.ROOT));
-            } catch (IllegalArgumentException exception) {
-                return NAME;
-            }
-        }
-    }
-
     public record Media(@NotNull String name, @Nullable VideoArgs video, @Nullable AudioArgs audio) {}
 
     private record Probed<T>(long modified, long size, @Nullable T value) {}
@@ -68,7 +54,6 @@ public final class MediaRepository {
     private final Function<String, CompletableFuture<@Nullable VideoArgs>> videoReader;
     private final Function<String, CompletableFuture<@Nullable AudioArgs>> audioReader;
     private final ExecutorService importExecutor;
-    private final LibraryStore library;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "NarutoMedia");
@@ -93,18 +78,13 @@ public final class MediaRepository {
     private @Nullable String lastName;
     private @Nullable String pendingPath;
 
-    public MediaRepository(@NotNull Supplier<Path> sourcesDir, @NotNull Supplier<Mode> mode, @NotNull Supplier<String> fixedName, @NotNull Function<String, CompletableFuture<@Nullable VideoArgs>> videoReader, @NotNull Function<String, CompletableFuture<@Nullable AudioArgs>> audioReader, @NotNull ExecutorService importExecutor, @NotNull LibraryStore library) {
+    public MediaRepository(@NotNull Supplier<Path> sourcesDir, @NotNull Supplier<Mode> mode, @NotNull Supplier<String> fixedName, @NotNull Function<String, CompletableFuture<@Nullable VideoArgs>> videoReader, @NotNull Function<String, CompletableFuture<@Nullable AudioArgs>> audioReader, @NotNull ExecutorService importExecutor) {
         this.sourcesDir = sourcesDir;
         this.mode = mode;
         this.fixedName = fixedName;
         this.videoReader = videoReader;
         this.audioReader = audioReader;
         this.importExecutor = importExecutor;
-        this.library = library;
-    }
-
-    public @NotNull LibraryStore library() {
-        return this.library;
     }
 
     public @Nullable Media current() {
@@ -139,7 +119,6 @@ public final class MediaRepository {
                 if (media.name().equalsIgnoreCase(name)) {
                     this.current = media;
                     this.lastName = media.name();
-                    this.library.played(media.name());
                     return true;
                 }
             }
@@ -187,7 +166,6 @@ public final class MediaRepository {
         synchronized (this.lock) {
             this.select();
             picked = this.current;
-            if (picked != null) this.library.played(picked.name());
         }
 
         this.refresh();
@@ -214,52 +192,15 @@ public final class MediaRepository {
     }
 
     private void select() {
-        List<String> playlist = NarutoConfig.mediaPlaylist().isBlank() ? List.of() : this.library.playlist(NarutoConfig.mediaPlaylist());
-        boolean favoritesOnly = NarutoConfig.mediaFavoritesOnly();
-
-        List<Media> candidates = this.selection(favoritesOnly, playlist);
-        if (candidates.isEmpty() && (favoritesOnly || !playlist.isEmpty())) candidates = this.selection(false, List.of());
-
-        sort(candidates, NarutoConfig.mediaSort());
+        List<Media> candidates = new ArrayList<>();
+        for (Media media : this.ready) {
+            if (exists(media)) candidates.add(media);
+        }
 
         Media picked = MediaSelector.pick(candidates, Media::name, this.mode.get(), this.fixedName.get(), this.lastName, true);
 
         this.current = picked;
         if (picked != null) this.lastName = picked.name();
-    }
-
-    private @NotNull List<Media> selection(boolean favoritesOnly, @NotNull List<String> playlist) {
-        List<Media> candidates = new ArrayList<>();
-
-        for (Media media : this.ready) {
-            if (!exists(media)) continue;
-            if (favoritesOnly && !this.library.favorite(media.name())) continue;
-            if (!playlist.isEmpty() && !containsIgnoreCase(playlist, media.name())) continue;
-            candidates.add(media);
-        }
-
-        return candidates;
-    }
-
-    private static boolean containsIgnoreCase(@NotNull List<String> names, @NotNull String name) {
-        for (String candidate : names) {
-            if (candidate.equalsIgnoreCase(name)) return true;
-        }
-
-        return false;
-    }
-
-    private void sort(@NotNull List<Media> media, @NotNull Sort sort) {
-        switch (sort) {
-            case RECENT -> media.sort((left, right) -> Long.compare(this.library.lastPlayedAt(right.name()), this.library.lastPlayedAt(left.name())));
-            case DURATION -> media.sort((left, right) -> Double.compare(duration(right), duration(left)));
-            default -> media.sort((left, right) -> left.name().compareToIgnoreCase(right.name()));
-        }
-    }
-
-    private static double duration(@NotNull Media media) {
-        if (media.video() != null) return media.video().duration();
-        return media.audio() == null ? 0D : media.audio().duration();
     }
 
     private static boolean exists(@NotNull Media media) {
