@@ -9,7 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public final class WallPolicy {
-    public enum Action { BUILD, EDIT, REMOVE, CLEAN, OPEN_CONFIG }
+    public enum Action { BUILD, EDIT, REMOVE, CLEAN, OPEN_CONFIG, CONFIG }
 
     private WallPolicy() {}
 

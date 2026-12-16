@@ -2,7 +2,7 @@
 
 > 结论：可以做，而且适合用 Naruto UI 做。它是纯客户端屏幕，数据由服务端按权限提供；现有 `/narutoloading wall ...` 命令继续保留，作为无客户端模组/自动化场景的兜底。
 >
-> 当前落地（P2.1 第一刀）：`/narutoloading admin` 已能打开 Overview / Walls / Policy（只读）/ Audit / About；墙列表、详情、打开编辑器、删除、清空已接入。配置写入、chown、服务端分页和完整审计筛选留到下一刀。
+> 当前落地：`/narutoloading admin` 已能打开 Overview / Walls / Policy / Audit / About；墙列表、详情、打开编辑器、删除、清空已接入；Policy 已支持写入（字段校验 + 乐观版本 + 审计），协议版本 `3`。chown/传送、服务端墙列表分页、同步分块和审计筛选留到下一刀。
 
 ## 1. 为什么适合 Naruto UI
 

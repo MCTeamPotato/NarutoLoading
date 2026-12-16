@@ -5,6 +5,7 @@ import me.kall.narutoloading.core.util.NarutoLog;
 import me.kall.narutoloading.network.NarutoNetwork;
 import me.kall.narutoloading.network.message.AdminAuditMessage;
 import me.kall.narutoloading.network.message.AdminConfigMessage;
+import me.kall.narutoloading.network.message.AdminConfigResultMessage;
 import me.kall.narutoloading.network.message.WallPutMessage;
 import me.kall.narutoloading.network.message.WallRemoveMessage;
 import me.kall.narutoloading.wall.Wall;
@@ -169,6 +170,22 @@ public final class ServerPacketHandler {
         }
 
         NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminAuditMessage(list));
+    }
+
+    public static void adminConfigUpdate(@Nullable ServerPlayer player, @NotNull String key, @NotNull String value, int expectedVersion) {
+        if (player == null) return;
+
+        if (!player.hasPermissions(ServerConfig.adminWritePermissionLevel())) {
+            NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminConfigResultMessage(false, "forbidden"));
+            WallAudit.log(WallPolicy.Action.CONFIG, player, null, false, "forbidden");
+            return;
+        }
+
+        ServerConfig.Result result = ServerConfig.apply(key, value, expectedVersion);
+        WallAudit.log(WallPolicy.Action.CONFIG, player, null, result.success(), key + "=" + value + " " + result.message());
+        NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminConfigResultMessage(result.success(), result.message()));
+
+        if (result.success()) NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminConfigMessage(ServerConfig.toTag()));
     }
 
     private static void reject(@NotNull ServerPlayer player, @NotNull WallPolicy.Action action, @Nullable Wall wall, @NotNull String reason) {

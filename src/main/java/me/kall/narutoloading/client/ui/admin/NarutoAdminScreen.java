@@ -8,6 +8,7 @@ import me.kall.narutoloading.client.ui.NarutoScreen;
 import me.kall.narutoloading.network.NarutoNetwork;
 import me.kall.narutoloading.network.message.AdminAuditRequestMessage;
 import me.kall.narutoloading.network.message.AdminConfigRequestMessage;
+import me.kall.narutoloading.network.message.AdminConfigUpdateMessage;
 import me.kall.narutoloading.network.message.WallCleanRequestMessage;
 import me.kall.narutoloading.network.message.WallRemoveRequestMessage;
 import me.kall.narutoloading.wall.Wall;
@@ -54,6 +55,7 @@ public final class NarutoAdminScreen {
     private ListTag audit = new ListTag();
     private @Nullable Wall selected;
     private String query = "";
+    private String lastResult = "";
 
     private NarutoAdminScreen(boolean writeAllowed) {
         this.writeAllowed = writeAllowed;
@@ -76,6 +78,15 @@ public final class NarutoAdminScreen {
         NarutoAdminScreen screen = OPEN;
         if (screen == null) return;
         screen.audit = entries;
+        screen.reload();
+    }
+
+    public static void configResult(boolean success, @NotNull String message) {
+        NarutoAdminScreen screen = OPEN;
+        if (screen == null) return;
+
+        screen.lastResult = (success ? "Saved" : "Rejected") + ": " + message;
+        if (!success && message.equals("stale")) screen.requestData();
         screen.reload();
     }
 
@@ -203,26 +214,45 @@ public final class NarutoAdminScreen {
             return;
         }
 
-        page.section("narutoloading.admin.policy.access", section -> section
-                .value("allowPlayerBuild", String.valueOf(config.getBoolean("allowPlayerBuild")))
-                .value("playerBuildPermissionLevel", String.valueOf(config.getInt("playerBuildPermissionLevel")))
-                .value("opBypassLevel", String.valueOf(config.getInt("opBypassLevel")))
-                .value("allowAnyoneEdit", String.valueOf(config.getBoolean("allowAnyoneEdit")))
-                .value("legacyWallsOpen", String.valueOf(config.getBoolean("legacyWallsOpen"))))
-                .section("narutoloading.admin.policy.limits", section -> section
-                        .value("maxWallsPerPlayer", String.valueOf(config.getInt("maxWallsPerPlayer")))
-                        .value("maxWallsPerDimension", String.valueOf(config.getInt("maxWallsPerDimension")))
-                        .value("buildCooldownTicks", String.valueOf(config.getInt("buildCooldownTicks")))
-                        .value("maxUpdatesPerMinute", String.valueOf(config.getInt("maxUpdatesPerMinute"))))
+        page.section("narutoloading.admin.policy.access", section -> {
+            if (!this.lastResult.isBlank()) section.note(this.lastResult);
+
+            section.toggle("allowPlayerBuild", () -> config.getBoolean("allowPlayerBuild"), value -> this.update("allowPlayerBuild", Boolean.toString(value)))
+                    .number("playerBuildPermissionLevel", 0, 4, () -> config.getInt("playerBuildPermissionLevel"), value -> this.update("playerBuildPermissionLevel", Integer.toString(value)))
+                    .number("opBypassLevel", 0, 4, () -> config.getInt("opBypassLevel"), value -> this.update("opBypassLevel", Integer.toString(value)))
+                    .toggle("allowAnyoneEdit", () -> config.getBoolean("allowAnyoneEdit"), value -> this.update("allowAnyoneEdit", Boolean.toString(value)))
+                    .toggle("legacyWallsOpen", () -> config.getBoolean("legacyWallsOpen"), value -> this.update("legacyWallsOpen", Boolean.toString(value)))
+                    .enabledWhen(() -> this.writeAllowed);
+        }).section("narutoloading.admin.policy.limits", section -> section
+                .number("maxWallsPerPlayer", 0, 1_000_000, () -> config.getInt("maxWallsPerPlayer"), value -> this.update("maxWallsPerPlayer", Integer.toString(value)))
+                .number("maxWallsPerDimension", 0, 1_000_000, () -> config.getInt("maxWallsPerDimension"), value -> this.update("maxWallsPerDimension", Integer.toString(value)))
+                .number("buildCooldownTicks", 0, 120_000, () -> config.getInt("buildCooldownTicks"), value -> this.update("buildCooldownTicks", Integer.toString(value)))
+                .number("maxUpdatesPerMinute", 1, 100_000, () -> config.getInt("maxUpdatesPerMinute"), value -> this.update("maxUpdatesPerMinute", Integer.toString(value)))
+                .enabledWhen(() -> this.writeAllowed))
                 .section("narutoloading.admin.policy.rules", section -> section
-                        .value("wallMaxSide", String.valueOf(config.getInt("wallMaxSide")))
-                        .value("wallMaxArea", String.valueOf(config.getInt("wallMaxArea")))
-                        .value("editDistance", String.valueOf(config.getInt("editDistance")))
-                        .value("wallBlocks", config.getString("wallBlocks"))
-                        .value("builderItem", config.getString("builderItem")))
+                        .number("wallMaxSide", 1, 65_536, () -> config.getInt("wallMaxSide"), value -> this.update("wallMaxSide", Integer.toString(value)))
+                        .number("wallMaxArea", 1, 65_536, () -> config.getInt("wallMaxArea"), value -> this.update("wallMaxArea", Integer.toString(value)))
+                        .number("editDistance", 1, 65_536, () -> config.getInt("editDistance"), value -> this.update("editDistance", Integer.toString(value)))
+                        .textField("wallBlocks", () -> config.getString("wallBlocks"), value -> this.update("wallBlocks", value))
+                        .textField("builderItem", () -> config.getString("builderItem"), value -> this.update("builderItem", value))
+                        .textField("allowedDimensions", () -> config.getString("allowedDimensions"), value -> this.update("allowedDimensions", value))
+                        .textField("blockedDimensions", () -> config.getString("blockedDimensions"), value -> this.update("blockedDimensions", value))
+                        .enabledWhen(() -> this.writeAllowed))
                 .section("narutoloading.admin.policy.sync", section -> section
-                        .value("syncWallsPerPage", String.valueOf(config.getInt("syncWallsPerPage")))
-                        .value("auditLog", String.valueOf(config.getBoolean("auditLog"))));
+                        .number("syncWallsPerPage", 1, 1024, () -> config.getInt("syncWallsPerPage"), value -> this.update("syncWallsPerPage", Integer.toString(value)))
+                        .toggle("auditLog", () -> config.getBoolean("auditLog"), value -> this.update("auditLog", Boolean.toString(value)))
+                        .enabledWhen(() -> this.writeAllowed));
+    }
+
+    private void update(@NotNull String key, @NotNull String value) {
+        if (!this.writeAllowed) return;
+
+        CompoundTag config = this.config;
+        if (config == null) return;
+
+        this.lastResult = "Saving " + key + "...";
+        NarutoNetwork.CHANNEL.sendToServer(new AdminConfigUpdateMessage(key, value, config.getInt("Version")));
+        this.reload();
     }
 
     private void buildAudit(@NotNull MuiSettingsPage page) {

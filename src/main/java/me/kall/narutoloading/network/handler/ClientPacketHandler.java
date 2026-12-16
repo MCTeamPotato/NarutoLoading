@@ -72,6 +72,10 @@ public final class ClientPacketHandler {
         NarutoAdminScreen.audit(tags);
     }
 
+    public static void adminConfigResult(boolean success, @NotNull String message) {
+        NarutoAdminScreen.configResult(success, message);
+    }
+
     public static void openConfig(@Nullable CompoundTag tag) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;

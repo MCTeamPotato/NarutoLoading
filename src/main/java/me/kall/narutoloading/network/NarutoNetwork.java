@@ -5,6 +5,8 @@ import me.kall.narutoloading.network.message.AdminAuditMessage;
 import me.kall.narutoloading.network.message.AdminAuditRequestMessage;
 import me.kall.narutoloading.network.message.AdminConfigMessage;
 import me.kall.narutoloading.network.message.AdminConfigRequestMessage;
+import me.kall.narutoloading.network.message.AdminConfigResultMessage;
+import me.kall.narutoloading.network.message.AdminConfigUpdateMessage;
 import me.kall.narutoloading.network.message.AdminOpenMessage;
 import me.kall.narutoloading.network.message.OpenWallConfigMessage;
 import me.kall.narutoloading.network.message.WallCleanRequestMessage;
@@ -18,7 +20,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class NarutoNetwork {
-    public static final String PROTOCOL_VERSION = "2";
+    public static final String PROTOCOL_VERSION = "3";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(NarutoLoading.MOD_ID, "main"),
@@ -46,5 +48,7 @@ public final class NarutoNetwork {
         CHANNEL.registerMessage(messageId++, AdminConfigMessage.class, AdminConfigMessage::encode, AdminConfigMessage::decode, AdminConfigMessage::handle);
         CHANNEL.registerMessage(messageId++, AdminAuditRequestMessage.class, AdminAuditRequestMessage::encode, AdminAuditRequestMessage::decode, AdminAuditRequestMessage::handle);
         CHANNEL.registerMessage(messageId++, AdminAuditMessage.class, AdminAuditMessage::encode, AdminAuditMessage::decode, AdminAuditMessage::handle);
+        CHANNEL.registerMessage(messageId++, AdminConfigUpdateMessage.class, AdminConfigUpdateMessage::encode, AdminConfigUpdateMessage::decode, AdminConfigUpdateMessage::handle);
+        CHANNEL.registerMessage(messageId++, AdminConfigResultMessage.class, AdminConfigResultMessage::encode, AdminConfigResultMessage::decode, AdminConfigResultMessage::handle);
     }
 }

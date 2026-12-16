@@ -34,100 +34,107 @@ public final class ServerConfig {
 
     private static final String DEFAULT_WALL_BLOCKS = "minecraft:stone,minecraft:stone_bricks,minecraft:chiseled_stone_bricks,minecraft:smooth_stone,minecraft:quartz_block,minecraft:white_concrete,minecraft:iron_block,minecraft:glass";
 
-    private static volatile Snapshot current = load();
+    private static final String FILE = "config/narutoloading-server.properties";
+    private static final String VERSION_KEY = "Version";
+
+    private static volatile State state = load(0);
 
     private ServerConfig() {}
 
     public static @NotNull Snapshot snapshot() {
-        return current;
+        return state.snapshot;
+    }
+
+    public static int version() {
+        return state.version;
     }
 
     public static void reload() {
-        current = load();
+        state = load(state.version + 1);
     }
 
     public static @NotNull Set<String> wallBlocks() {
-        return current.wallBlocks;
+        return state.snapshot.wallBlocks;
     }
 
     public static @NotNull String builderItem() {
-        return current.builderItem;
+        return state.snapshot.builderItem;
     }
 
     public static int wallMaxSide() {
-        return current.wallMaxSide;
+        return state.snapshot.wallMaxSide;
     }
 
     public static int wallMaxArea() {
-        return current.wallMaxArea;
+        return state.snapshot.wallMaxArea;
     }
 
     public static int editDistance() {
-        return current.editDistance;
+        return state.snapshot.editDistance;
     }
 
     public static boolean allowPlayerBuild() {
-        return current.allowPlayerBuild;
+        return state.snapshot.allowPlayerBuild;
     }
 
     public static int playerBuildPermissionLevel() {
-        return current.playerBuildPermissionLevel;
+        return state.snapshot.playerBuildPermissionLevel;
     }
 
     public static int opBypassLevel() {
-        return current.opBypassLevel;
+        return state.snapshot.opBypassLevel;
     }
 
     public static boolean allowAnyoneEdit() {
-        return current.allowAnyoneEdit;
+        return state.snapshot.allowAnyoneEdit;
     }
 
     public static boolean legacyWallsOpen() {
-        return current.legacyWallsOpen;
+        return state.snapshot.legacyWallsOpen;
     }
 
     public static int maxWallsPerPlayer() {
-        return current.maxWallsPerPlayer;
+        return state.snapshot.maxWallsPerPlayer;
     }
 
     public static int maxWallsPerDimension() {
-        return current.maxWallsPerDimension;
+        return state.snapshot.maxWallsPerDimension;
     }
 
     public static int buildCooldownTicks() {
-        return current.buildCooldownTicks;
+        return state.snapshot.buildCooldownTicks;
     }
 
     public static int maxUpdatesPerMinute() {
-        return current.maxUpdatesPerMinute;
+        return state.snapshot.maxUpdatesPerMinute;
     }
 
     public static @NotNull @UnmodifiableView Set<String> allowedDimensions() {
-        return current.allowedDimensions;
+        return state.snapshot.allowedDimensions;
     }
 
     public static @NotNull @UnmodifiableView Set<String> blockedDimensions() {
-        return current.blockedDimensions;
+        return state.snapshot.blockedDimensions;
     }
 
     public static int syncWallsPerPage() {
-        return current.syncWallsPerPage;
+        return state.snapshot.syncWallsPerPage;
     }
 
     public static boolean auditLog() {
-        return current.auditLog;
+        return state.snapshot.auditLog;
     }
 
     public static int adminReadPermissionLevel() {
-        return current.adminReadPermissionLevel;
+        return state.snapshot.adminReadPermissionLevel;
     }
 
     public static int adminWritePermissionLevel() {
-        return current.adminWritePermissionLevel;
+        return state.snapshot.adminWritePermissionLevel;
     }
 
     public static @NotNull CompoundTag toTag() {
-        Snapshot snapshot = current;
+        Snapshot snapshot = state.snapshot;
         CompoundTag tag = new CompoundTag();
 
         tag.putString(WALL_BLOCKS, String.join(",", snapshot.wallBlocks));
@@ -150,14 +157,110 @@ public final class ServerConfig {
         tag.putBoolean(AUDIT_LOG, snapshot.auditLog);
         tag.putInt(ADMIN_READ_PERMISSION_LEVEL, snapshot.adminReadPermissionLevel);
         tag.putInt(ADMIN_WRITE_PERMISSION_LEVEL, snapshot.adminWritePermissionLevel);
+        tag.putInt(VERSION_KEY, state.version);
         return tag;
     }
 
-    private static @NotNull Snapshot load() {
+    public static @NotNull Result apply(@NotNull String key, @NotNull String value, int expectedVersion) {
+        State state = ServerConfig.state;
+        if (expectedVersion != state.version) return new Result(false, "stale");
+
+        String normalized;
         try {
-            return new Snapshot(defaults(Config.builder().file("config/narutoloading-server.properties")).autoCreate(true).build());
+            normalized = normalize(key, value);
+        } catch (RuntimeException exception) {
+            return new Result(false, "invalid:" + key);
+        }
+
+        try {
+            state.config.set(key, normalized).save();
+        } catch (RuntimeException exception) {
+            return new Result(false, "save-failed");
+        }
+
+        ServerConfig.state = new State(state.config, new Snapshot(state.config), state.version + 1);
+        return new Result(true, "ok");
+    }
+
+    private static @NotNull String normalize(@NotNull String key, @NotNull String value) {
+        String trimmed = value.trim();
+
+        switch (key) {
+            case WALL_BLOCKS:
+            case ALLOWED_DIMENSIONS:
+            case BLOCKED_DIMENSIONS: {
+                String ids = trimmed.toLowerCase(Locale.ROOT);
+                if (key.equals(WALL_BLOCKS) && ids.isEmpty()) throw new IllegalArgumentException();
+                for (String part : ids.split(",")) {
+                    String id = part.trim();
+                    if (id.isEmpty()) continue;
+                    if (!id.contains(":")) throw new IllegalArgumentException();
+                }
+                return ids;
+            }
+            case BUILDER_ITEM: {
+                String id = trimmed.toLowerCase(Locale.ROOT);
+                if (!id.contains(":")) throw new IllegalArgumentException();
+                return id;
+            }
+            case ALLOW_PLAYER_BUILD:
+            case ALLOW_ANYONE_EDIT:
+            case LEGACY_WALLS_OPEN:
+            case AUDIT_LOG: {
+                Boolean parsed = Config.parseBoolean(trimmed);
+                if (parsed == null) throw new IllegalArgumentException();
+                return parsed.toString();
+            }
+            case PLAYER_BUILD_PERMISSION_LEVEL:
+            case OP_BYPASS_LEVEL:
+            case ADMIN_READ_PERMISSION_LEVEL:
+            case ADMIN_WRITE_PERMISSION_LEVEL:
+                return Integer.toString(integer(trimmed, 0, 4));
+            case WALL_MAX_SIDE:
+            case WALL_MAX_AREA:
+            case EDIT_DISTANCE:
+                return Integer.toString(integer(trimmed, 1, 65_536));
+            case MAX_WALLS_PER_PLAYER:
+            case MAX_WALLS_PER_DIMENSION:
+                return Integer.toString(integer(trimmed, 0, 1_000_000));
+            case BUILD_COOLDOWN_TICKS:
+                return Integer.toString(integer(trimmed, 0, 120_000));
+            case MAX_UPDATES_PER_MINUTE:
+                return Integer.toString(integer(trimmed, 1, 100_000));
+            case SYNC_WALLS_PER_PAGE:
+                return Integer.toString(integer(trimmed, 1, 1024));
+            default:
+                throw new IllegalArgumentException();
+        }
+    }
+
+    private static int integer(@NotNull String value, int min, int max) {
+        int parsed = Integer.parseInt(value);
+        if (parsed < min || parsed > max) throw new IllegalArgumentException();
+        return parsed;
+    }
+
+    private static @NotNull State load(int version) {
+        try {
+            Config config = defaults(Config.builder().file(FILE)).autoCreate(true).build();
+            return new State(config, new Snapshot(config), version);
         } catch (Throwable throwable) {
-            return new Snapshot(defaults(Config.builder()).build());
+            Config config = defaults(Config.builder()).build();
+            return new State(config, new Snapshot(config), version);
+        }
+    }
+
+    public record Result(boolean success, @NotNull String message) {}
+
+    private static final class State {
+        private final Config config;
+        private final Snapshot snapshot;
+        private final int version;
+
+        private State(@NotNull Config config, @NotNull Snapshot snapshot, int version) {
+            this.config = config;
+            this.snapshot = snapshot;
+            this.version = version;
         }
     }
 
