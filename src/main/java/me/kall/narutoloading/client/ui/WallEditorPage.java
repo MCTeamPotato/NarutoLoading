@@ -56,22 +56,22 @@ final class WallEditorPage implements SettingsPageBuilder {
         this.saver.anchor(page.context().content());
 
         List<MuiOption<String>> options = new ArrayList<>();
-        options.add(MuiOption.of("", I18n.get("narutoloading.wall.settings().media().follow")));
+        options.add(MuiOption.of("", I18n.get("narutoloading.wall.media.follow")));
 
         for (MediaRepository.Media entry : NarutoContext.get().media().all()) options.add(MuiOption.of(entry.name(), entry.name()));
 
         page.section("narutoloading.wall.section.media", section -> section
-                        .dropdown("narutoloading.wall.settings().media()", "narutoloading.wall.settings().media().desc", options, this.media, value -> {
+                        .dropdown("narutoloading.wall.media", "narutoloading.wall.media.desc", options, this.media, value -> {
                             this.media = value;
                             this.markDirty();
                         })
-                        .note("narutoloading.wall.settings().media().note", "narutoloading.wall.settings().media().note.desc"))
+                        .note("narutoloading.wall.media.note", "narutoloading.wall.media.note.desc"))
                 .section("narutoloading.wall.section.sound", section -> {
-                    section.slider("narutoloading.wall.settings().volume()", "narutoloading.wall.settings().volume().desc", 0, 200, () -> Math.round(this.volume * 100.0F), value -> {
+                    section.slider("narutoloading.wall.volume", "narutoloading.wall.volume.desc", 0, 200, () -> Math.round(this.volume * 100.0F), value -> {
                                 this.volume = value / 100.0F;
                                 this.markDirty();
                             }, value -> value + "%")
-                            .toggle("narutoloading.wall.settings().light()", "narutoloading.wall.settings().light().desc", () -> this.light, value -> {
+                            .toggle("narutoloading.wall.light", "narutoloading.wall.light.desc", () -> this.light, value -> {
                                 this.light = value;
                                 this.markDirty();
                             });
