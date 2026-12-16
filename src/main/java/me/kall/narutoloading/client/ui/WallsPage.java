@@ -152,9 +152,9 @@ final class WallsPage implements SettingsPageBuilder {
         if (target == this.selected) return;
 
         this.selected = target;
-        this.pendingMedia = target == null ? "" : target.media;
-        this.pendingVolume = target == null ? 1.0F : target.volume;
-        this.pendingLight = target != null && target.light;
+        this.pendingMedia = target == null ? "" : target.settings().media();
+        this.pendingVolume = target == null ? 1.0F : target.settings().volume();
+        this.pendingLight = target != null && target.settings().light();
         this.dirty = false;
     }
 
@@ -162,9 +162,9 @@ final class WallsPage implements SettingsPageBuilder {
         this.send();
 
         this.selected = wall;
-        this.pendingMedia = wall.media;
-        this.pendingVolume = wall.volume;
-        this.pendingLight = wall.light;
+        this.pendingMedia = wall.settings().media();
+        this.pendingVolume = wall.settings().volume();
+        this.pendingLight = wall.settings().light();
         this.dirty = false;
 
         MuiModApi.postToUiThread(this.screen::reloadPage);
@@ -182,12 +182,12 @@ final class WallsPage implements SettingsPageBuilder {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.getConnection() == null) return;
 
-        Wall updated = Wall.fromCorners(wall.toLongArray(), wall.dimension);
+        Wall updated = Wall.fromCorners(wall.toLongArray(), wall.identity().dimension());
         if (updated == null) return;
 
-        updated.media = this.pendingMedia;
-        updated.volume = this.pendingVolume;
-        updated.light = this.pendingLight;
+        updated.settings().media(this.pendingMedia);
+        updated.settings().volume(this.pendingVolume);
+        updated.settings().light(this.pendingLight);
 
         this.dirty = false;
         NarutoNetwork.CHANNEL.sendToServer(new WallUpdateMessage(updated));
@@ -267,7 +267,7 @@ final class WallsPage implements SettingsPageBuilder {
     static @NotNull String describe(@Nullable Wall wall) {
         if (wall == null) return "";
 
-        BlockPos pos = wall.leftBottom;
+        BlockPos pos = wall.identity().leftBottom();
         int width = wall.faceWidth();
         int height = wall.faceHeight();
 
@@ -301,7 +301,7 @@ final class WallsPage implements SettingsPageBuilder {
     }
 
     private static @NotNull String label(@NotNull Wall wall, int index) {
-        String media = wall.media.isBlank() ? I18n.get("narutoloading.walls.media.follow") : wall.media;
+        String media = wall.settings().media().isBlank() ? I18n.get("narutoloading.walls.media.follow") : wall.settings().media();
         return "#" + (index + 1) + " · " + wall.faceWidth() + "×" + wall.faceHeight() + " · " + Math.round(WallManager.distanceTo(wall)) + "m · " + media;
     }
 }

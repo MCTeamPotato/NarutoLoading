@@ -18,9 +18,9 @@ public final class WallUpdateMessage {
 
     public WallUpdateMessage(@NotNull Wall wall) {
         this.corners = wall.toLongArray();
-        this.media = wall.media;
-        this.volume = wall.volume;
-        this.light = wall.light;
+        this.media = wall.settings().media();
+        this.volume = wall.settings().volume();
+        this.light = wall.settings().light();
     }
 
     private WallUpdateMessage(long[] corners, String media, float volume, boolean light) {

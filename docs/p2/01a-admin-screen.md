@@ -1,6 +1,8 @@
 # P2.1a 管理员交互屏幕（Naruto UI）
 
 > 结论：可以做，而且适合用 Naruto UI 做。它是纯客户端屏幕，数据由服务端按权限提供；现有 `/narutoloading wall ...` 命令继续保留，作为无客户端模组/自动化场景的兜底。
+>
+> 当前落地（P2.1 第一刀）：`/narutoloading admin` 已能打开 Overview / Walls / Policy（只读）/ Audit / About；墙列表、详情、打开编辑器、删除、清空已接入。配置写入、chown、服务端分页和完整审计筛选留到下一刀。
 
 ## 1. 为什么适合 Naruto UI
 

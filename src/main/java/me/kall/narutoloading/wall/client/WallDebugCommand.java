@@ -44,7 +44,7 @@ public final class WallDebugCommand {
 
             double position = timeLine == null ? 0D : timeLine.positionSec();
             int buffered = video == null ? 0 : video.bufferedFrames();
-            String media = wall.media.isBlank() ? "<current>" : wall.media;
+            String media = wall.settings().media().isBlank() ? "<current>" : wall.settings().media();
             String mode = tv instanceof WallTV.Buffer ? "buffer" : "image";
             String text = "- " + media + ", " + String.format(Locale.ROOT, "%.1f", WallManager.distanceTo(wall)) + "m, " + mode + ", " + String.format(Locale.ROOT, "%.1f", position) + "s, buffered=" + buffered;
 

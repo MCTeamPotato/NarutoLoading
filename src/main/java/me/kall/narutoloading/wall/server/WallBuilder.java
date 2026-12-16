@@ -19,8 +19,6 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class WallBuilder {
-    private static final int COOLDOWN_TICKS = 10;
-
     private static final Map<UUID, Corner> CORNERS = new HashMap<>();
     private static final Map<UUID, Long> LAST_CLICK = new HashMap<>();
 
@@ -29,10 +27,18 @@ public final class WallBuilder {
     public static void select(@NotNull ServerPlayer player, @NotNull BlockPos pos, @NotNull String media) {
         long now = player.level().getGameTime();
         Long last = LAST_CLICK.get(player.getUUID());
-        if (last != null && now - last < COOLDOWN_TICKS) return;
+        int cooldown = ServerConfig.buildCooldownTicks();
+        if (last != null && cooldown > 0 && now - last < cooldown) return;
         LAST_CLICK.put(player.getUUID(), now);
 
-        ResourceLocation dimension = player.serverLevel().dimension().location();
+        ServerLevel level = player.serverLevel();
+        if (!WallPolicy.canBuild(player, level)) {
+            player.displayClientMessage(Component.translatable(WallPolicy.denyMessage(WallPolicy.Action.BUILD)), false);
+            WallAudit.log(WallPolicy.Action.BUILD, player, null, false, "policy");
+            return;
+        }
+
+        ResourceLocation dimension = level.dimension().location();
         Corner corner = CORNERS.get(player.getUUID());
 
         if (corner == null || !corner.dimension().equals(dimension)) {
@@ -44,15 +50,28 @@ public final class WallBuilder {
         CORNERS.remove(player.getUUID());
         player.displayClientMessage(Component.translatable("narutoloading.message.wall.corner.second", pos.toShortString()), false);
 
-        Wall wall = build(player.serverLevel(), corner.pos(), pos, media);
+        Wall wall = build(level, corner.pos(), pos, media, player.getUUID());
 
-        if (wall == null) player.displayClientMessage(Component.translatable("narutoloading.message.wall.invalid"), false);
-        else player.displayClientMessage(Component.translatable("narutoloading.message.wall.built", corner.pos().toShortString(), pos.toShortString()), false);
+        if (wall == null) {
+            player.displayClientMessage(Component.translatable("narutoloading.message.wall.invalid"), false);
+            WallAudit.log(WallPolicy.Action.BUILD, player, null, false, "invalid");
+        } else {
+            player.displayClientMessage(Component.translatable("narutoloading.message.wall.built", corner.pos().toShortString(), pos.toShortString()), false);
+            WallAudit.log(WallPolicy.Action.BUILD, player, wall, true, "built");
+        }
     }
 
     public static @Nullable Wall build(@NotNull ServerLevel level, @NotNull BlockPos from, @NotNull BlockPos to, @NotNull String media) {
+        return build(level, from, to, media, null);
+    }
+
+    public static @Nullable Wall build(@NotNull ServerLevel level, @NotNull BlockPos from, @NotNull BlockPos to, @NotNull String media, @Nullable UUID owner) {
         Wall wall = find(level, from, to, media);
         if (wall == null) return null;
+
+        wall.settings().owner(owner);
+        wall.settings().createdAt(System.currentTimeMillis() / 1000L);
+        wall.settings().version(0);
 
         WallStorage.get(level).add(wall);
         NarutoNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), new WallPutMessage(wall.toTag()));

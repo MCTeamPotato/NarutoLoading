@@ -7,6 +7,7 @@ import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.data.WallStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +32,12 @@ public final class WallInteractions {
         }
 
         if (!WallRules.isBuilderItem(stack)) return false;
+
+        if (!WallPolicy.canBuild(player, player.serverLevel())) {
+            player.displayClientMessage(Component.translatable(WallPolicy.denyMessage(WallPolicy.Action.BUILD)), false);
+            WallAudit.log(WallPolicy.Action.BUILD, player, null, false, "policy");
+            return true;
+        }
 
         WallBuilder.select(player, pos, "");
         return true;

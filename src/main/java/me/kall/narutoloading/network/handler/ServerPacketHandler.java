@@ -1,26 +1,31 @@
 package me.kall.narutoloading.network.handler;
 
 import it.unimi.dsi.fastutil.longs.LongSet;
+import me.kall.narutoloading.core.util.NarutoLog;
 import me.kall.narutoloading.network.NarutoNetwork;
+import me.kall.narutoloading.network.message.AdminAuditMessage;
+import me.kall.narutoloading.network.message.AdminConfigMessage;
 import me.kall.narutoloading.network.message.WallPutMessage;
 import me.kall.narutoloading.network.message.WallRemoveMessage;
-import me.kall.narutoloading.wall.server.ServerConfig;
-import me.kall.narutoloading.wall.server.WallRules;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.data.WallStorage;
+import me.kall.narutoloading.wall.server.ServerConfig;
+import me.kall.narutoloading.wall.server.WallAudit;
+import me.kall.narutoloading.wall.server.WallPolicy;
+import me.kall.narutoloading.wall.server.WallRateLimiter;
+import me.kall.narutoloading.wall.server.WallRules;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraftforge.network.PacketDistributor;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public final class ServerPacketHandler {
-    private static final Logger LOGGER = LogManager.getLogger("NarutoLoading");
-
     private ServerPacketHandler() {}
 
     public static void update(@Nullable ServerPlayer player, long @NotNull [] corners, @NotNull String media, float volume, boolean light) {
@@ -31,26 +36,38 @@ public final class ServerPacketHandler {
         Wall wall = storage.get(corners);
 
         if (wall == null) {
-            reject(player, "update of an unknown wall");
+            reject(player, WallPolicy.Action.EDIT, null, "unknown");
             return;
         }
 
         if (WallRules.tooFar(player, wall)) {
-            reject(player, "update out of range");
+            reject(player, WallPolicy.Action.EDIT, wall, "range");
+            return;
+        }
+
+        if (!WallRateLimiter.allow(player.getUUID())) {
+            reject(player, WallPolicy.Action.EDIT, wall, "rate-limit");
+            return;
+        }
+
+        if (!WallPolicy.allowed(player, wall, WallPolicy.Action.EDIT)) {
+            reject(player, WallPolicy.Action.EDIT, wall, "not-owner");
             return;
         }
 
         if (WallRules.isIllegal(media)) {
-            reject(player, "update with an invalid media name");
+            reject(player, WallPolicy.Action.EDIT, wall, "invalid-media");
             return;
         }
 
-        wall.media = media;
-        wall.volume = Mth.clamp(volume, 0.0F, 2.0F);
-        wall.light = light;
-        storage.update(wall);
+        wall.settings().media(media);
+        wall.settings().volume(Mth.clamp(volume, 0.0F, 2.0F));
+        wall.settings().light(light);
+        wall.settings().touch();
 
+        storage.update(wall);
         NarutoNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), new WallPutMessage(wall.toTag()));
+        WallAudit.log(WallPolicy.Action.EDIT, player, wall, true, "update");
     }
 
     public static void remove(@Nullable ServerPlayer player, long @NotNull [] corners) {
@@ -61,17 +78,28 @@ public final class ServerPacketHandler {
         Wall wall = storage.get(corners);
 
         if (wall == null) {
-            reject(player, "removal of an unknown wall");
+            reject(player, WallPolicy.Action.REMOVE, null, "unknown");
             return;
         }
 
         if (WallRules.tooFar(player, wall)) {
-            reject(player, "removal out of range");
+            reject(player, WallPolicy.Action.REMOVE, wall, "range");
+            return;
+        }
+
+        if (!WallRateLimiter.allow(player.getUUID())) {
+            reject(player, WallPolicy.Action.REMOVE, wall, "rate-limit");
+            return;
+        }
+
+        if (!WallPolicy.allowed(player, wall, WallPolicy.Action.REMOVE)) {
+            reject(player, WallPolicy.Action.REMOVE, wall, "not-owner");
             return;
         }
 
         storage.remove(wall);
         NarutoNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), new WallRemoveMessage(wall.toLongArray()));
+        WallAudit.log(WallPolicy.Action.REMOVE, player, wall, true, "remove");
     }
 
     public static void clean(@Nullable ServerPlayer player, long @NotNull [] corners) {
@@ -82,17 +110,27 @@ public final class ServerPacketHandler {
         Wall wall = storage.get(corners);
 
         if (wall == null) {
-            reject(player, "cleaning of an unknown wall");
+            reject(player, WallPolicy.Action.CLEAN, null, "unknown");
             return;
         }
 
         if (WallRules.tooFar(player, wall)) {
-            reject(player, "cleaning out of range");
+            reject(player, WallPolicy.Action.CLEAN, wall, "range");
+            return;
+        }
+
+        if (!WallRateLimiter.allow(player.getUUID())) {
+            reject(player, WallPolicy.Action.CLEAN, wall, "rate-limit");
+            return;
+        }
+
+        if (!WallPolicy.allowed(player, wall, WallPolicy.Action.CLEAN)) {
+            reject(player, WallPolicy.Action.CLEAN, wall, "not-owner");
             return;
         }
 
         if (wall.areaInvolved().size() > ServerConfig.wallMaxArea()) {
-            reject(player, "cleaning an oversized wall");
+            reject(player, WallPolicy.Action.CLEAN, wall, "oversized");
             return;
         }
 
@@ -102,9 +140,40 @@ public final class ServerPacketHandler {
             if (border.contains(position)) continue;
             level.destroyBlock(BlockPos.of(position), true, player);
         }
+
+        WallAudit.log(WallPolicy.Action.CLEAN, player, wall, true, "clean");
     }
 
-    private static void reject(@NotNull ServerPlayer player, @NotNull String action) {
-        LOGGER.debug("Rejected wall {} from {} at {}", action, player.getGameProfile().getName(), player.blockPosition());
+    public static void adminConfig(@Nullable ServerPlayer player) {
+        if (player == null || !player.hasPermissions(ServerConfig.adminReadPermissionLevel())) return;
+        NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminConfigMessage(ServerConfig.toTag()));
+    }
+
+    public static void adminAudit(@Nullable ServerPlayer player) {
+        if (player == null || !player.hasPermissions(ServerConfig.adminReadPermissionLevel())) return;
+
+        ListTag list = new ListTag();
+
+        for (WallAudit.Entry entry : WallAudit.recent(100)) {
+            CompoundTag tag = new CompoundTag();
+            tag.putLong("Time", entry.time());
+            tag.putString("Actor", entry.actor());
+            tag.putString("Action", entry.action());
+            tag.putBoolean("Success", entry.success());
+            tag.putString("Wall", entry.wallId());
+            tag.putString("Dimension", entry.dimension());
+            tag.putString("Position", entry.position());
+            tag.putString("Media", entry.media());
+            tag.putString("Reason", entry.reason());
+            list.add(tag);
+        }
+
+        NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new AdminAuditMessage(list));
+    }
+
+    private static void reject(@NotNull ServerPlayer player, @NotNull WallPolicy.Action action, @Nullable Wall wall, @NotNull String reason) {
+        NarutoLog.debug("Rejected wall {} from {} at {}: {}", action, player.getGameProfile().getName(), player.blockPosition(), reason);
+        WallAudit.log(action, player, wall, false, reason);
+        player.displayClientMessage(Component.translatable("narutoloading.message.wall.denied"), false);
     }
 }

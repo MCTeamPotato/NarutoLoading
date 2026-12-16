@@ -1,6 +1,7 @@
 package me.kall.narutoloading.network.handler;
 
 import me.kall.narutoloading.client.ui.NarutoScreen;
+import me.kall.narutoloading.client.ui.admin.NarutoAdminScreen;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.client.WallManager;
 import net.minecraft.client.Minecraft;
@@ -31,6 +32,7 @@ public final class ClientPacketHandler {
 
         WallManager.applyRemote(walls);
         NarutoScreen.remoteChanged();
+        NarutoAdminScreen.remoteChanged();
     }
 
     public static void put(@Nullable CompoundTag tag) {
@@ -42,6 +44,7 @@ public final class ClientPacketHandler {
 
         WallManager.putRemote(wall);
         NarutoScreen.remoteChanged();
+        NarutoAdminScreen.remoteChanged();
     }
 
     public static void remove(long @NotNull [] corners) {
@@ -53,6 +56,20 @@ public final class ClientPacketHandler {
 
         WallManager.remove(wall);
         NarutoScreen.remoteChanged();
+        NarutoAdminScreen.remoteChanged();
+    }
+
+    public static void openAdmin(boolean writeAllowed) {
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.setScreen(NarutoAdminScreen.create(minecraft.screen, writeAllowed));
+    }
+
+    public static void adminConfig(@NotNull CompoundTag tag) {
+        NarutoAdminScreen.config(tag);
+    }
+
+    public static void adminAudit(@NotNull ListTag tags) {
+        NarutoAdminScreen.audit(tags);
     }
 
     public static void openConfig(@Nullable CompoundTag tag) {

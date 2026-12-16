@@ -15,7 +15,7 @@ public final class WallRules {
 
     public static boolean tooFar(@NotNull ServerPlayer player, @NotNull Wall wall) {
         double limit = ServerConfig.editDistance();
-        return !(wall.bounds.distanceToSqr(player.position()) <= limit * limit);
+        return !(wall.shape().bounds().distanceToSqr(player.position()) <= limit * limit);
     }
 
     public static boolean isIllegal(@NotNull String media) {

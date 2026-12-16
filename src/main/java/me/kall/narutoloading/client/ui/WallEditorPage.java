@@ -35,9 +35,9 @@ final class WallEditorPage implements SettingsPageBuilder {
     WallEditorPage(@NotNull NarutoScreen screen, @NotNull Wall wall) {
         this.screen = screen;
         this.wall = wall;
-        this.media = wall.media;
-        this.volume = wall.volume;
-        this.light = wall.light;
+        this.media = wall.settings().media();
+        this.volume = wall.settings().volume();
+        this.light = wall.settings().light();
     }
 
     @NotNull String title() {
@@ -56,22 +56,22 @@ final class WallEditorPage implements SettingsPageBuilder {
         this.saver.anchor(page.context().content());
 
         List<MuiOption<String>> options = new ArrayList<>();
-        options.add(MuiOption.of("", I18n.get("narutoloading.wall.media.follow")));
+        options.add(MuiOption.of("", I18n.get("narutoloading.wall.settings().media().follow")));
 
         for (MediaRepository.Media entry : NarutoContext.get().media().all()) options.add(MuiOption.of(entry.name(), entry.name()));
 
         page.section("narutoloading.wall.section.media", section -> section
-                        .dropdown("narutoloading.wall.media", "narutoloading.wall.media.desc", options, this.media, value -> {
+                        .dropdown("narutoloading.wall.settings().media()", "narutoloading.wall.settings().media().desc", options, this.media, value -> {
                             this.media = value;
                             this.markDirty();
                         })
-                        .note("narutoloading.wall.media.note", "narutoloading.wall.media.note.desc"))
+                        .note("narutoloading.wall.settings().media().note", "narutoloading.wall.settings().media().note.desc"))
                 .section("narutoloading.wall.section.sound", section -> {
-                    section.slider("narutoloading.wall.volume", "narutoloading.wall.volume.desc", 0, 200, () -> Math.round(this.volume * 100.0F), value -> {
+                    section.slider("narutoloading.wall.settings().volume()", "narutoloading.wall.settings().volume().desc", 0, 200, () -> Math.round(this.volume * 100.0F), value -> {
                                 this.volume = value / 100.0F;
                                 this.markDirty();
                             }, value -> value + "%")
-                            .toggle("narutoloading.wall.light", "narutoloading.wall.light.desc", () -> this.light, value -> {
+                            .toggle("narutoloading.wall.settings().light()", "narutoloading.wall.settings().light().desc", () -> this.light, value -> {
                                 this.light = value;
                                 this.markDirty();
                             });
@@ -97,12 +97,12 @@ final class WallEditorPage implements SettingsPageBuilder {
         if (!this.dirty) return;
         if (Minecraft.getInstance().getConnection() == null) return;
 
-        Wall updated = Wall.fromCorners(this.wall.toLongArray(), this.wall.dimension);
+        Wall updated = Wall.fromCorners(this.wall.toLongArray(), this.wall.identity().dimension());
         if (updated == null) return;
 
-        updated.media = this.media;
-        updated.volume = this.volume;
-        updated.light = this.light;
+        updated.settings().media(this.media);
+        updated.settings().volume(this.volume);
+        updated.settings().light(this.light);
 
         this.dirty = false;
         NarutoNetwork.CHANNEL.sendToServer(new WallUpdateMessage(updated));

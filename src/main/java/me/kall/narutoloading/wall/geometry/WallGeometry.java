@@ -28,8 +28,8 @@ public final class WallGeometry {
 
         double camX = camVec.x, camY = camVec.y, camZ = camVec.z;
 
-        int minX = wall.minX, minY = wall.minY, minZ = wall.minZ;
-        int maxX = wall.maxX, maxY = wall.maxY, maxZ = wall.maxZ;
+        int minX = wall.shape().minX(), minY = wall.shape().minY(), minZ = wall.shape().minZ();
+        int maxX = wall.shape().maxX(), maxY = wall.shape().maxY(), maxZ = wall.shape().maxZ();
 
         double[] corners = wall.sortedCorners(camX, camY, camZ, upVec);
 
@@ -39,7 +39,7 @@ public final class WallGeometry {
         double topToX = corners[9], topToY = corners[10], topToZ = corners[11];
 
         double normalX = 0, normalY = 0, normalZ = 0;
-        switch (wall.axisThickness) {
+        switch (wall.shape().axisThickness()) {
             case X -> normalX = Math.abs(camX - minX) < Math.abs(camX - maxX) ? -1 : 1;
             case Y -> normalY = Math.abs(camY - minY) < Math.abs(camY - maxY) ? -1 : 1;
             case Z -> normalZ = Math.abs(camZ - minZ) < Math.abs(camZ - maxZ) ? -1 : 1;
@@ -123,7 +123,7 @@ public final class WallGeometry {
             rightZ = -preRightZ;
         }
 
-        Frame frame = new Frame(wall.centerX, wall.centerY, wall.centerZ, rightX, rightY, rightZ, upX, upY, upZ);
+        Frame frame = new Frame(wall.shape().centerX(), wall.shape().centerY(), wall.shape().centerZ(), rightX, rightY, rightZ, upX, upY, upZ);
 
         float u0 = frame.u(bottomFromX, bottomFromY, bottomFromZ), v0 = frame.v(bottomFromX, bottomFromY, bottomFromZ);
         float u1 = frame.u(bottomToX, bottomToY, bottomToZ), v1 = frame.v(bottomToX, bottomToY, bottomToZ);
@@ -157,17 +157,17 @@ public final class WallGeometry {
 
     @Nullable
     public static Vec3 getIntersection(@NotNull Vec3 origin, @NotNull Vec3 direction, @NotNull Wall wall) {
-        double leftBottomX = wall.leftBottom.getX();
-        double leftBottomY = wall.leftBottom.getY();
-        double leftBottomZ = wall.leftBottom.getZ();
+        double leftBottomX = wall.identity().leftBottom().getX();
+        double leftBottomY = wall.identity().leftBottom().getY();
+        double leftBottomZ = wall.identity().leftBottom().getZ();
 
-        double rightBottomX = wall.rightBottom.getX();
-        double rightBottomY = wall.rightBottom.getY();
-        double rightBottomZ = wall.rightBottom.getZ();
+        double rightBottomX = wall.identity().rightBottom().getX();
+        double rightBottomY = wall.identity().rightBottom().getY();
+        double rightBottomZ = wall.identity().rightBottom().getZ();
 
-        double leftTopX = wall.leftTop.getX();
-        double leftTopY = wall.leftTop.getY();
-        double leftTopZ = wall.leftTop.getZ();
+        double leftTopX = wall.identity().leftTop().getX();
+        double leftTopY = wall.identity().leftTop().getY();
+        double leftTopZ = wall.identity().leftTop().getZ();
 
         double originX = origin.x;
         double originY = origin.y;
