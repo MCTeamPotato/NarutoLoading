@@ -17,7 +17,7 @@ public final class WallGeometry {
             double topFromX, double topFromY, double topFromZ, float u3, float v3
     ) {}
 
-    private static final double OFFSET = 0.005D;
+    public static final double OFFSET = 0.005D;
 
     private WallGeometry() {}
 

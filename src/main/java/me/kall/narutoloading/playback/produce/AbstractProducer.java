@@ -32,6 +32,8 @@ public abstract class AbstractProducer {
         this.off.set(false);
         this.onSetup(seekTo);
 
+        if (this.off.get()) return;
+
         this.runner.start(command, PRODUCER_ERROR_LOG, this::forInput, throwable -> {
             if (this.off.get()) return;
             System.err.println("[NarutoLoading] Exception during " + Arrays.toString(command) + " execution: " + throwable.getMessage());
@@ -39,6 +41,10 @@ public abstract class AbstractProducer {
     }
 
     protected void onSetup(double seekTo) {}
+
+    protected void touch() {
+        this.runner.touch();
+    }
 
     protected AbstractProducer withWarmListener(Runnable warmListener) {
         this.warmListener.set(warmListener);

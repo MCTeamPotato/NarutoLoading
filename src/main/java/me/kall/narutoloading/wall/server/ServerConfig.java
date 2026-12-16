@@ -31,11 +31,16 @@ public final class ServerConfig {
     public static final String AUDIT_LOG = "auditLog";
     public static final String ADMIN_READ_PERMISSION_LEVEL = "adminReadPermissionLevel";
     public static final String ADMIN_WRITE_PERMISSION_LEVEL = "adminWritePermissionLevel";
+    public static final String MEDIA_INFO_SYNC = "mediaInfoSync";
+    public static final String MEDIA_INFO_MAX_BYTES = "mediaInfoMaxBytes";
+    public static final String MEDIA_INFO_MAX_ENTRIES = "mediaInfoMaxEntries";
+    public static final String MEDIA_INFO_UPLOAD_PERMISSION_LEVEL = "mediaInfoUploadPermissionLevel";
 
     private static final String DEFAULT_WALL_BLOCKS = "minecraft:stone,minecraft:stone_bricks,minecraft:chiseled_stone_bricks,minecraft:smooth_stone,minecraft:quartz_block,minecraft:white_concrete,minecraft:iron_block,minecraft:glass";
 
     private static final String FILE = "config/narutoloading-server.properties";
     private static final String VERSION_KEY = "Version";
+    private static final int PNG_LIMIT = 64 * 1024;
 
     private static volatile State state = load(0);
 
@@ -133,6 +138,22 @@ public final class ServerConfig {
         return state.snapshot.adminWritePermissionLevel;
     }
 
+    public static boolean mediaInfoSync() {
+        return state.snapshot.mediaInfoSync;
+    }
+
+    public static int mediaInfoMaxBytes() {
+        return state.snapshot.mediaInfoMaxBytes;
+    }
+
+    public static int mediaInfoMaxEntries() {
+        return state.snapshot.mediaInfoMaxEntries;
+    }
+
+    public static int mediaInfoUploadPermissionLevel() {
+        return state.snapshot.mediaInfoUploadPermissionLevel;
+    }
+
     public static @NotNull CompoundTag toTag() {
         Snapshot snapshot = state.snapshot;
         CompoundTag tag = new CompoundTag();
@@ -157,6 +178,10 @@ public final class ServerConfig {
         tag.putBoolean(AUDIT_LOG, snapshot.auditLog);
         tag.putInt(ADMIN_READ_PERMISSION_LEVEL, snapshot.adminReadPermissionLevel);
         tag.putInt(ADMIN_WRITE_PERMISSION_LEVEL, snapshot.adminWritePermissionLevel);
+        tag.putBoolean(MEDIA_INFO_SYNC, snapshot.mediaInfoSync);
+        tag.putInt(MEDIA_INFO_MAX_BYTES, snapshot.mediaInfoMaxBytes);
+        tag.putInt(MEDIA_INFO_MAX_ENTRIES, snapshot.mediaInfoMaxEntries);
+        tag.putInt(MEDIA_INFO_UPLOAD_PERMISSION_LEVEL, snapshot.mediaInfoUploadPermissionLevel);
         tag.putInt(VERSION_KEY, state.version);
         return tag;
     }
@@ -206,6 +231,7 @@ public final class ServerConfig {
             case ALLOW_PLAYER_BUILD:
             case ALLOW_ANYONE_EDIT:
             case LEGACY_WALLS_OPEN:
+            case MEDIA_INFO_SYNC:
             case AUDIT_LOG: {
                 Boolean parsed = Config.parseBoolean(trimmed);
                 if (parsed == null) throw new IllegalArgumentException();
@@ -215,6 +241,7 @@ public final class ServerConfig {
             case OP_BYPASS_LEVEL:
             case ADMIN_READ_PERMISSION_LEVEL:
             case ADMIN_WRITE_PERMISSION_LEVEL:
+            case MEDIA_INFO_UPLOAD_PERMISSION_LEVEL:
                 return Integer.toString(integer(trimmed, 0, 4));
             case WALL_MAX_SIDE:
             case WALL_MAX_AREA:
@@ -229,6 +256,10 @@ public final class ServerConfig {
                 return Integer.toString(integer(trimmed, 1, 100_000));
             case SYNC_WALLS_PER_PAGE:
                 return Integer.toString(integer(trimmed, 1, 1024));
+            case MEDIA_INFO_MAX_BYTES:
+                return Integer.toString(integer(trimmed, 1024, PNG_LIMIT));
+            case MEDIA_INFO_MAX_ENTRIES:
+                return Integer.toString(integer(trimmed, 0, 10_000));
             default:
                 throw new IllegalArgumentException();
         }
@@ -286,7 +317,11 @@ public final class ServerConfig {
                 .defaultValue(SYNC_WALLS_PER_PAGE, 64)
                 .defaultValue(AUDIT_LOG, true)
                 .defaultValue(ADMIN_READ_PERMISSION_LEVEL, 1)
-                .defaultValue(ADMIN_WRITE_PERMISSION_LEVEL, 2);
+                .defaultValue(ADMIN_WRITE_PERMISSION_LEVEL, 2)
+                .defaultValue(MEDIA_INFO_SYNC, true)
+                .defaultValue(MEDIA_INFO_MAX_BYTES, 32768)
+                .defaultValue(MEDIA_INFO_MAX_ENTRIES, 512)
+                .defaultValue(MEDIA_INFO_UPLOAD_PERMISSION_LEVEL, 0);
     }
 
     private static @NotNull @UnmodifiableView Set<String> parseIds(@NotNull String value) {
@@ -313,6 +348,8 @@ public final class ServerConfig {
         private final int syncWallsPerPage;
         private final boolean auditLog;
         private final int adminReadPermissionLevel, adminWritePermissionLevel;
+        private final boolean mediaInfoSync;
+        private final int mediaInfoMaxBytes, mediaInfoMaxEntries, mediaInfoUploadPermissionLevel;
 
         private Snapshot(@NotNull Config config) {
             this.wallBlocks = parseIds(config.getString(WALL_BLOCKS, DEFAULT_WALL_BLOCKS));
@@ -335,6 +372,10 @@ public final class ServerConfig {
             this.auditLog = config.getBoolean(AUDIT_LOG, true);
             this.adminReadPermissionLevel = Math.max(0, Math.min(4, config.getInt(ADMIN_READ_PERMISSION_LEVEL, 1)));
             this.adminWritePermissionLevel = Math.max(0, Math.min(4, config.getInt(ADMIN_WRITE_PERMISSION_LEVEL, 2)));
+            this.mediaInfoSync = config.getBoolean(MEDIA_INFO_SYNC, true);
+            this.mediaInfoMaxBytes = Math.max(1024, Math.min(PNG_LIMIT, config.getInt(MEDIA_INFO_MAX_BYTES, 32768)));
+            this.mediaInfoMaxEntries = Math.max(0, Math.min(10_000, config.getInt(MEDIA_INFO_MAX_ENTRIES, 512)));
+            this.mediaInfoUploadPermissionLevel = Math.max(0, Math.min(4, config.getInt(MEDIA_INFO_UPLOAD_PERMISSION_LEVEL, 0)));
         }
     }
 }

@@ -102,8 +102,8 @@ public final class FFmpeg {
             return null;
         }
 
-        int channelCount = parseInteger(values, STREAM_CHANNELS, -1);
-        if (channelCount <= 0) {
+        int sourceChannels = parseInteger(values, STREAM_CHANNELS, -1);
+        if (sourceChannels <= 0) {
             NarutoLog.error("There is no usable channel count for {}", absPathStr);
             return null;
         }
@@ -114,10 +114,9 @@ public final class FFmpeg {
             return null;
         }
 
-        if (channelCount > 2) {
-            NarutoLog.error("Unsupported OpenAL format for {} channel(s) in {}", channelCount, absPathStr);
-            return null;
-        }
+        // Multi-channel sources are downmixed to stereo by FFmpeg; the producer always asks for 2.
+        int channelCount = Math.min(2, sourceChannels);
+        if (sourceChannels > 2) NarutoLog.debug("Downmixing {} channel(s) to stereo for {}", sourceChannels, absPathStr);
 
         double duration = parseDouble(values, FORMAT_DURATION, Double.NaN);
         if (Double.isNaN(duration)) {

@@ -67,6 +67,8 @@ public final class WallTemplates {
         tag.putString(Wall.MEDIA_KEY, wall.settings().media());
         tag.putFloat(Wall.VOLUME_KEY, wall.settings().volume());
         tag.putBoolean(Wall.LIGHT_KEY, wall.settings().light());
+        if (!wall.settings().mediaSha256().isBlank()) tag.putString(Wall.MEDIA_SHA256_KEY, wall.settings().mediaSha256());
+        if (wall.settings().mediaSize() > 0L) tag.putLong(Wall.MEDIA_SIZE_KEY, wall.settings().mediaSize());
         return tag;
     }
 }

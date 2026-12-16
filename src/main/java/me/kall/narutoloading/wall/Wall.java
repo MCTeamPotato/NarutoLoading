@@ -20,6 +20,8 @@ public final class Wall {
     public static final String OWNER_KEY = "Owner";
     public static final String CREATED_AT_KEY = "CreatedAt";
     public static final String VERSION_KEY = "Version";
+    public static final String MEDIA_SHA256_KEY = "MediaSha256";
+    public static final String MEDIA_SIZE_KEY = "MediaSize";
 
     private final WallIdentity identity;
     private final WallShape shape;
@@ -39,10 +41,14 @@ public final class Wall {
     }
 
     public Wall(@NotNull BlockPos bottomCorner1, @NotNull BlockPos bottomCorner2, @NotNull BlockPos topCorner1, @NotNull BlockPos topCorner2, @NotNull ResourceLocation dimension, @NotNull String media, float volume, boolean light, @Nullable UUID owner, long createdAt, int version) {
+        this(bottomCorner1, bottomCorner2, topCorner1, topCorner2, dimension, media, volume, light, owner, createdAt, version, "", 0L);
+    }
+
+    public Wall(@NotNull BlockPos bottomCorner1, @NotNull BlockPos bottomCorner2, @NotNull BlockPos topCorner1, @NotNull BlockPos topCorner2, @NotNull ResourceLocation dimension, @NotNull String media, float volume, boolean light, @Nullable UUID owner, long createdAt, int version, @Nullable String mediaSha256, long mediaSize) {
         this.identity = WallIdentity.of(bottomCorner1, bottomCorner2, topCorner1, topCorner2, dimension);
         this.shape = new WallShape(this.identity);
         this.index = new WallIndex(this.identity, this.shape);
-        this.settings = new WallSettings(media, volume, light, owner, createdAt, version);
+        this.settings = new WallSettings(media, volume, light, owner, createdAt, version, mediaSha256, mediaSize);
     }
 
     public @NotNull WallIdentity identity() {

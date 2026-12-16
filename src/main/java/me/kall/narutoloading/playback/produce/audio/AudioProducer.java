@@ -103,6 +103,7 @@ public final class AudioProducer extends AbstractProducer {
                 int read = this.readFully(input, chunk);
                 if (read <= 0) break;
                 this.queue(source, direct, chunk, read);
+                this.touch();
             }
 
             if (!this.awaitEager()) return;
@@ -125,6 +126,7 @@ public final class AudioProducer extends AbstractProducer {
                         break;
                     }
                     this.queue(source, direct, chunk, read);
+                    this.touch();
                 }
 
                 if (ended) break;

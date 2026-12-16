@@ -29,6 +29,20 @@ public final class WallRules {
         return false;
     }
 
+    public static boolean isIllegalFingerprint(@NotNull String sha256, long size) {
+        if (size < 0L) return true;
+        if (sha256.isEmpty()) return false;
+        if (sha256.length() != 64) return true;
+
+        for (int index = 0; index < sha256.length(); index++) {
+            char character = sha256.charAt(index);
+            boolean hex = character >= '0' && character <= '9' || character >= 'a' && character <= 'f' || character >= 'A' && character <= 'F';
+            if (!hex) return true;
+        }
+
+        return false;
+    }
+
     public static boolean isFrame(@NotNull BlockState state) {
         ResourceLocation id = ForgeRegistries.BLOCKS.getKey(state.getBlock());
         return id != null && ServerConfig.wallBlocks().contains(id.toString());

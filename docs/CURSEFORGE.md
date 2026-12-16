@@ -95,7 +95,7 @@ Frames are decoded by FFmpeg on the CPU and converted to a texture on the GPU. 1
 
 - The loading screen defaults to **1920×1080**; the settings screen allows up to **3840×2160**. Larger sources are scaled down, keeping the aspect ratio.
 - Walls default to **1280×720**, up to **3840×2160** in the settings screen. Each active wall decodes its own stream, so resolution matters more when several are in view.
-- If the game stutters, lower the resolution first, then “Walls decoding at once”, then the sleep distance.
+- If the game stutters, lower the resolution first, then the decode limit; you can also lower the distant frame rate or the max display distance.
 
 ---
 
@@ -136,7 +136,7 @@ A: That part needs the `-javaagent` JVM argument from the Quick start. Everythin
 
 **Q: Walls are choppy.**
 
-A: Lower the wall resolution, reduce “Walls decoding at once”, or shorten the sleep distance. A 4K60 clip is much heavier than 720p30.
+A: Lower the wall resolution, reduce the decode limit, or lower the distant frame rate / max display distance. A 4K60 clip is much heavier than 720p30.
 
 ---
 

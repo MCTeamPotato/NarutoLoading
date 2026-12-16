@@ -20,24 +20,65 @@ public final class Loading {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
         genImage(width, height, image);
 
-        int ySize = width * height;
-        int uvSize = (width / 2) * (height / 2);
-        int total = ySize + 2 * uvSize;
-
-        ByteBuffer buffer = this.buffer;
-        if (buffer == null || buffer.capacity() < total) buffer = ByteBuffer.allocateDirect(total);
-
-        buffer.clear();
-
-        byte[] gray = ((DataBufferByte) image.getRaster().getDataBuffer()).getData();
-        buffer.put(gray, 0, ySize);
-        for (int i = 0; i < 2 * uvSize; i++) buffer.put((byte) 128);
-        buffer.flip();
+        ByteBuffer buffer = toYuv(width, height, image);
 
         image.flush();
         this.buffer = buffer;
         this.width = width;
         this.height = height;
+        return buffer;
+    }
+
+    public static @NotNull ByteBuffer text(int width, int height, @NotNull String title, @NotNull String subtitle) {
+        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D graphics = image.createGraphics();
+        graphics.setColor(Color.BLACK);
+        graphics.fillRect(0, 0, width, height);
+        graphics.setColor(Color.WHITE);
+        graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+
+        Font titleFont = fitFont(graphics, title, width, Math.max(14, height / 5), height / 5);
+        graphics.setFont(titleFont);
+        FontMetrics titleMetrics = graphics.getFontMetrics();
+        int titleY = height / 2 - 2;
+        graphics.drawString(title, (width - titleMetrics.stringWidth(title)) / 2, titleY);
+
+        Font subtitleFont = fitFont(graphics, subtitle, width, Math.max(11, height / 10), height / 8);
+        graphics.setFont(subtitleFont);
+        FontMetrics subtitleMetrics = graphics.getFontMetrics();
+        int subtitleY = titleY + Math.max(subtitleMetrics.getHeight(), height / 8);
+        graphics.drawString(subtitle, (width - subtitleMetrics.stringWidth(subtitle)) / 2, Math.min(height - 4, subtitleY));
+
+        graphics.dispose();
+        ByteBuffer buffer = toYuv(width, height, image);
+        image.flush();
+        return buffer;
+    }
+
+    private static @NotNull Font fitFont(@NotNull Graphics2D graphics, @NotNull String text, int width, int preferred, int minimum) {
+        int fontSize = Math.max(minimum, preferred);
+        Font font = new Font(Font.SANS_SERIF, Font.PLAIN, fontSize);
+        FontMetrics metrics = graphics.getFontMetrics(font);
+
+        while (metrics.stringWidth(text) > width * 0.9D && fontSize > 10) {
+            fontSize--;
+            font = new Font(Font.SANS_SERIF, Font.PLAIN, fontSize);
+            metrics = graphics.getFontMetrics(font);
+        }
+
+        return font;
+    }
+
+    private static @NotNull ByteBuffer toYuv(int width, int height, @NotNull BufferedImage image) {
+        int ySize = width * height;
+        int uvSize = (width / 2) * (height / 2);
+        int total = ySize + 2 * uvSize;
+
+        ByteBuffer buffer = ByteBuffer.allocateDirect(total);
+        byte[] gray = ((DataBufferByte) image.getRaster().getDataBuffer()).getData();
+        buffer.put(gray, 0, ySize);
+        for (int i = 0; i < 2 * uvSize; i++) buffer.put((byte) 128);
+        buffer.flip();
         return buffer;
     }
 

@@ -2,6 +2,7 @@ package me.kall.narutoloading.network.handler;
 
 import me.kall.narutoloading.client.ui.NarutoScreen;
 import me.kall.narutoloading.client.ui.admin.NarutoAdminScreen;
+import me.kall.narutoloading.media.MediaInfoCache;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.client.WallManager;
 import net.minecraft.client.Minecraft;
@@ -57,6 +58,7 @@ public final class ClientPacketHandler {
 
     public static void resetSyncs() {
         SYNCS.clear();
+        MediaInfoCache.clearRequests();
     }
 
     public static void put(@Nullable CompoundTag tag) {
@@ -119,6 +121,12 @@ public final class ClientPacketHandler {
             this.walls = new ListTag[pages];
             this.received = new boolean[pages];
         }
+    }
+
+    public static void mediaInfo(@NotNull String sha256, @NotNull String name, int width, int height, byte @NotNull [] png) {
+        MediaInfoCache.accept(sha256, name, width, height, png);
+        NarutoScreen.remoteChanged();
+        NarutoAdminScreen.remoteChanged();
     }
 
     public static void openConfig(@Nullable CompoundTag tag) {

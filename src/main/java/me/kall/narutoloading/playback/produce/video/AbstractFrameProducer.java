@@ -2,7 +2,10 @@ package me.kall.narutoloading.playback.produce.video;
 
 import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
 import me.kall.narutoloading.config.NarutoConfig;
+import me.kall.narutoloading.core.metrics.NarutoMetrics;
 import me.kall.narutoloading.playback.produce.AbstractProducer;
+import me.kall.narutoloading.playback.produce.DecoderBudget;
+import me.kall.narutoloading.playback.produce.VideoDecode;
 import me.kall.narutoloading.playback.produce.util.TimeCosts;
 import org.jetbrains.annotations.Nullable;
 
@@ -54,11 +57,16 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
 
     private final AtomicBoolean starved = new AtomicBoolean();
 
+    private int reservedBytes;
+    private volatile boolean budgetDenied;
+
+    private final AtomicBoolean softwareRetry = new AtomicBoolean();
+
     public AbstractFrameProducer(String ffmpeg, VideoArgs args, boolean gpuAccel, int frameSize, int maxWidth, int maxHeight, long maxBufferBytes) {
         this.ffmpeg = ffmpeg;
 
         this.args = args;
-        this.gpuAccel = gpuAccel;
+        this.gpuAccel = gpuAccel && VideoDecode.useHardware();
 
         this.maxWidth = maxWidth;
         this.maxHeight = maxHeight;
@@ -83,6 +91,14 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
 
     public int bufferedFrames() {
         return this.frames.size();
+    }
+
+    public boolean budgetDenied() {
+        return this.budgetDenied;
+    }
+
+    public boolean consumeSoftwareRetry() {
+        return this.softwareRetry.getAndSet(false);
     }
 
     @Override
@@ -117,6 +133,7 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
     public boolean consumeStarvation() {
         if (!this.starved.getAndSet(false)) return false;
 
+        NarutoMetrics.FRAMES_STARVED.increment();
         this.reportTimeCosts("starved");
 
         return true;
@@ -179,6 +196,8 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
     protected void forInput(InputStream input) throws IOException, InterruptedException {
         byte[] bufferArray = new byte[Math.min(this.frameSize, READ_BUFFER_BYTES)];
 
+        long firstFrameIndex = this.frameIndex.get();
+
         while (!this.off.get()) {
             long loopStart = System.nanoTime();
 
@@ -187,13 +206,18 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
 
             while (frame.hasRemaining()) {
                 int read = input.read(bufferArray, 0, Math.min(bufferArray.length, frame.remaining()));
-                if (read == -1) return;
+                if (read == -1) {
+                    if (this.gpuAccel && this.frameIndex.get() == firstFrameIndex) this.softwareRetry.set(true);
+                    return;
+                }
                 frame.put(bufferArray, 0, read);
             }
 
             long builtStart = System.nanoTime();
             this.onBuilt(frame.flip(), this.frameIndex.incrementAndGet());
             this.onBuiltCosts.record(System.nanoTime() - builtStart);
+            NarutoMetrics.FRAMES_DECODED.increment();
+            this.touch();
 
             this.warm();
 
@@ -263,6 +287,16 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
 
     @Override
     protected void onSetup(double seekTo) {
+        int bytes = (int) Math.min(Integer.MAX_VALUE, (long) this.frameSize * this.bufferCapacity);
+
+        if (!DecoderBudget.tryReserve(bytes)) {
+            this.budgetDenied = true;
+            this.off.set(true);
+            return;
+        }
+
+        this.budgetDenied = false;
+        this.reservedBytes = bytes;
         this.frameIndex.set((long)(seekTo * this.args.fps()));
 
         ExecutorService waitExecutor = Executors.newSingleThreadExecutor(task -> {
@@ -278,6 +312,12 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
     @Override
     public void shutdown() {
         super.shutdown();
+
+        int reserved = this.reservedBytes;
+        if (reserved > 0) {
+            this.reservedBytes = 0;
+            DecoderBudget.release(reserved);
+        }
 
         ExecutorService waitExecutor = this.waitExecutor.getAndSet(null);
         if (waitExecutor != null) waitExecutor.shutdown();

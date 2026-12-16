@@ -2,6 +2,7 @@ package me.kall.narutoloading.wall.server;
 
 import me.kall.narutoloading.network.NarutoNetwork;
 import me.kall.narutoloading.network.message.WallSyncMessage;
+import me.kall.narutoloading.core.metrics.NarutoMetrics;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.data.WallStorage;
 import net.minecraft.nbt.ListTag;
@@ -48,6 +49,10 @@ public final class WallSync {
     }
 
     private static void send(int syncId, @NotNull List<ListTag> pages, @NotNull Consumer<WallSyncMessage> sender) {
+        int wallCount = 0;
+        for (ListTag page : pages) wallCount += page.size();
+        NarutoMetrics.WALL_SYNC_WALLS.add(wallCount);
+
         for (int index = 0; index < pages.size(); index++) {
             sender.accept(new WallSyncMessage(syncId, index, pages.size(), pages.get(index)));
         }

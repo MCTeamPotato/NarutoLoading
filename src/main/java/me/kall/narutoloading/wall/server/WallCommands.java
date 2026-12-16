@@ -14,12 +14,14 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
@@ -42,6 +44,10 @@ public final class WallCommands {
                         .then(Commands.literal("remove")
                                 .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(WallCommands::remove)))
                         .then(Commands.literal("clear").executes(WallCommands::clear))
+                        .then(Commands.literal("export")
+                                .then(Commands.argument("pos", BlockPosArgument.blockPos()).executes(WallCommands::export)))
+                        .then(Commands.literal("import")
+                                .then(Commands.argument("file", StringArgumentType.string()).executes(WallCommands::importWall)))
                         .then(Commands.literal("add")
                                 .then(Commands.argument("from", BlockPosArgument.blockPos())
                                         .then(Commands.argument("to", BlockPosArgument.blockPos())
@@ -147,6 +153,39 @@ public final class WallCommands {
         int count = walls.size();
         context.getSource().sendSuccess(() -> Component.translatable("narutoloading.message.wall.cleared", count), true);
         return count;
+    }
+
+    private static int export(@NotNull CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        Wall wall = find(context);
+        if (wall == null) {
+            context.getSource().sendFailure(Component.translatable("narutoloading.message.wall.missing"));
+            return 0;
+        }
+
+        Path file = WallTransfer.export(wall);
+        if (file == null) {
+            context.getSource().sendFailure(Component.translatable("narutoloading.message.wall.exportFailed"));
+            return 0;
+        }
+
+        String path = WallTransfer.directory().resolve(file.getFileName()).toString().replace('\\', '/');
+        context.getSource().sendSuccess(() -> Component.translatable("narutoloading.message.wall.exported", path), false);
+        return 1;
+    }
+
+    private static int importWall(@NotNull CommandContext<CommandSourceStack> context) {
+        MinecraftServer server = context.getSource().getServer();
+        String fileName = StringArgumentType.getString(context, "file");
+
+        WallTransfer.Result result = WallTransfer.importWall(server, fileName);
+        if (!result.success() || result.wall() == null) {
+            context.getSource().sendFailure(Component.translatable("narutoloading.message.wall.importFailed", result.message()));
+            return 0;
+        }
+
+        BlockPos anchor = result.wall().identity().leftBottom();
+        context.getSource().sendSuccess(() -> Component.translatable("narutoloading.message.wall.imported", anchor.toShortString(), result.wall().identity().dimension().toString()), true);
+        return 1;
     }
 
     private static int reloadConfig(CommandContext<CommandSourceStack> context) {

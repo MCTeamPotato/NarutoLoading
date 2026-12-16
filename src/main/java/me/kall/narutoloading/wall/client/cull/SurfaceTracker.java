@@ -20,6 +20,7 @@ import java.util.Map;
 
 public final class SurfaceTracker {
     private static final double SAME_SURFACE = 0.01D;
+    private static final double PLANE_TOLERANCE = WallGeometry.OFFSET + SAME_SURFACE;
     private static final int LIFETIME_FRAMES = 2;
 
     private static final Object2IntMap<WallGeometry.Coords> LIVE = new Object2IntOpenHashMap<>();
@@ -151,7 +152,7 @@ public final class SurfaceTracker {
 
         double dotNormal = (pointX - bottomFromX) * normalX + (pointY - bottomFromY) * normalY + (pointZ - bottomFromZ) * normalZ;
 
-        if (Math.abs(dotNormal / Math.sqrt(normalLenSq)) >= SAME_SURFACE) return false;
+        if (Math.abs(dotNormal / Math.sqrt(normalLenSq)) >= PLANE_TOLERANCE) return false;
 
         double factor = dotNormal / normalLenSq;
 

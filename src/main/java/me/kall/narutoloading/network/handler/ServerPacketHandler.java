@@ -2,6 +2,7 @@ package me.kall.narutoloading.network.handler;
 
 import it.unimi.dsi.fastutil.longs.LongSet;
 import me.kall.narutoloading.core.util.NarutoLog;
+import me.kall.narutoloading.core.metrics.NarutoMetrics;
 import me.kall.narutoloading.network.NarutoNetwork;
 import me.kall.narutoloading.network.message.*;
 import me.kall.narutoloading.wall.Wall;
@@ -31,7 +32,7 @@ import java.util.Locale;
 public final class ServerPacketHandler {
     private ServerPacketHandler() {}
 
-    public static void update(@Nullable ServerPlayer player, long @NotNull [] corners, @NotNull String media, float volume, boolean light) {
+    public static void update(@Nullable ServerPlayer player, long @NotNull [] corners, @NotNull String media, float volume, boolean light, @NotNull String mediaSha256, long mediaSize) {
         if (player == null) return;
 
         ServerLevel level = player.serverLevel();
@@ -63,9 +64,16 @@ public final class ServerPacketHandler {
             return;
         }
 
+        if (WallRules.isIllegalFingerprint(mediaSha256, mediaSize)) {
+            reject(player, WallPolicy.Action.EDIT, wall, "invalid-fingerprint");
+            return;
+        }
+
         wall.settings().media(media);
         wall.settings().volume(Mth.clamp(volume, 0.0F, 2.0F));
         wall.settings().light(light);
+        wall.settings().mediaSha256(mediaSha256);
+        wall.settings().mediaSize(mediaSize);
         wall.settings().touch();
 
         storage.update(wall);
@@ -278,8 +286,40 @@ public final class ServerPacketHandler {
         }
     }
 
-    private static boolean matches(@NotNull Wall wall, @NotNull String query) {
-        if (query.isEmpty()) return true;
+    public static void mediaInfoRequest(@Nullable ServerPlayer player, @NotNull String sha256) {
+        if (player == null || !ServerConfig.mediaInfoSync()) return;
+        if (!isSha256(sha256)) return;
+
+        MediaInfoStorage.Entry entry = MediaInfoStorage.get(player.serverLevel()).get(sha256);
+        if (entry == null) return;
+
+        NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new MediaInfoMessage(entry.sha256(), entry.name(), entry.width(), entry.height(), entry.png()));
+    }
+
+    public static void mediaInfoUpload(@Nullable ServerPlayer player, @NotNull String sha256, @NotNull String name, int width, int height, byte @NotNull [] png) {
+        if (player == null || !ServerConfig.mediaInfoSync()) return;
+        if (!player.hasPermissions(ServerConfig.mediaInfoUploadPermissionLevel())) return;
+        if (!isSha256(sha256) || WallRules.isIllegal(name)) return;
+        if (png.length <= 0 || png.length > ServerConfig.mediaInfoMaxBytes()) return;
+        if (png.length < 8 || (png[0] & 0xFF) != 0x89 || png[1] != 'P' || png[2] != 'N' || png[3] != 'G') return;
+
+        MediaInfoStorage storage = MediaInfoStorage.get(player.serverLevel());
+        storage.put(new MediaInfoStorage.Entry(
+                sha256,
+                name,
+                Math.max(0, Math.min(16_384, width)),
+                Math.max(0, Math.min(16_384, height)),
+                png,
+                System.currentTimeMillis(),
+                player.getGameProfile().getName()
+        ), ServerConfig.mediaInfoMaxEntries());
+    }
+
+    private static boolean isSha256(@NotNull String sha256) {
+        return sha256.length() == 64 && !WallRules.isIllegalFingerprint(sha256, 0L);
+    }
+
+    private static boolean matches(@NotNull Wall wall, @NotNull String query) {        if (query.isEmpty()) return true;
 
         String owner = wall.settings().owner() == null ? "legacy" : wall.settings().owner().toString();
         String haystack = (wall.settings().media() + " " + owner + " " + wall.identity().dimension() + " " + wall.identity().leftBottom().toShortString()).toLowerCase(Locale.ROOT);
@@ -302,6 +342,7 @@ public final class ServerPacketHandler {
     }
 
     private static void reject(@NotNull ServerPlayer player, @NotNull WallPolicy.Action action, @Nullable Wall wall, @NotNull String reason) {
+        NarutoMetrics.WALL_REJECTS.increment();
         NarutoLog.debug("Rejected wall {} from {} at {}: {}", action, player.getGameProfile().getName(), player.blockPosition(), reason);
         WallAudit.log(action, player, wall, false, reason);
         player.displayClientMessage(Component.translatable("narutoloading.message.wall.denied"), false);

@@ -152,7 +152,7 @@ public interface FrameConsumer {
 
 - 同 `DecodeKey` 的会话可以共享音频解码；每个墙的 `AudioProducer` 只订阅 PCM 块并维护自己的 OpenAL source。
 - 音频块需要引用计数/复制策略：OpenAL buffer 是独立的，复制一份 PCM 到每个 source 更安全；如果消费墙很多，再考虑混音总线。
-- 保持“最多 `worldMaxAudio` 面墙有声”的现有策略；共享解码不改变可听墙数量。
+- 保持“最多 `worldMaxAudible` 面墙有声”的现有策略；共享解码不改变可听墙数量。
 
 ### 6.3 多声道
 

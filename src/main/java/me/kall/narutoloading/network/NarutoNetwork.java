@@ -12,6 +12,9 @@ import me.kall.narutoloading.network.message.AdminWallActionMessage;
 import me.kall.narutoloading.network.message.AdminWallPageMessage;
 import me.kall.narutoloading.network.message.AdminWallPageRequestMessage;
 import me.kall.narutoloading.network.message.AdminOpenMessage;
+import me.kall.narutoloading.network.message.MediaInfoMessage;
+import me.kall.narutoloading.network.message.MediaInfoRequestMessage;
+import me.kall.narutoloading.network.message.MediaInfoUploadMessage;
 import me.kall.narutoloading.network.message.OpenWallConfigMessage;
 import me.kall.narutoloading.network.message.WallCleanRequestMessage;
 import me.kall.narutoloading.network.message.WallPutMessage;
@@ -24,7 +27,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class NarutoNetwork {
-    public static final String PROTOCOL_VERSION = "5";
+    public static final String PROTOCOL_VERSION = "7";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(NarutoLoading.MOD_ID, "main"),
@@ -58,5 +61,9 @@ public final class NarutoNetwork {
         CHANNEL.registerMessage(messageId++, AdminWallPageMessage.class, AdminWallPageMessage::encode, AdminWallPageMessage::decode, AdminWallPageMessage::handle);
         CHANNEL.registerMessage(messageId++, AdminWallActionMessage.class, AdminWallActionMessage::encode, AdminWallActionMessage::decode, AdminWallActionMessage::handle);
         CHANNEL.registerMessage(messageId++, AdminActionResultMessage.class, AdminActionResultMessage::encode, AdminActionResultMessage::decode, AdminActionResultMessage::handle);
+
+        CHANNEL.registerMessage(messageId++, MediaInfoRequestMessage.class, MediaInfoRequestMessage::encode, MediaInfoRequestMessage::decode, MediaInfoRequestMessage::handle);
+        CHANNEL.registerMessage(messageId++, MediaInfoUploadMessage.class, MediaInfoUploadMessage::encode, MediaInfoUploadMessage::decode, MediaInfoUploadMessage::handle);
+        CHANNEL.registerMessage(messageId++, MediaInfoMessage.class, MediaInfoMessage::encode, MediaInfoMessage::decode, MediaInfoMessage::handle);
     }
 }

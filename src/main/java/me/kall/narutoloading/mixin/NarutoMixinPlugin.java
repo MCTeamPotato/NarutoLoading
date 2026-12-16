@@ -18,7 +18,8 @@ public class NarutoMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, @NotNull String mixinClassName) {
-        if (mixinClassName.endsWith("MixinBlockOcclusionCache")) return Integration.EMBEDDIUM;
+        if (mixinClassName.endsWith("MixinEmbeddiumBlockOcclusionCache")) return Integration.EMBEDDIUM_LEGACY;
+        if (mixinClassName.endsWith("MixinSodiumBlockOcclusionCache")) return Integration.SODIUM_PIPELINE;
         return true;
     }
 
