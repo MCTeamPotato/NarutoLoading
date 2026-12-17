@@ -1,7 +1,7 @@
 package me.kall.narutoloading.mixin.structure;
 
 import me.kall.narutoloading.wall.server.WallTemplates;
-import me.kall.narutoloading.wall.Wall;
+import me.kall.narutoloading.wall.WallCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Vec3i;
@@ -69,7 +69,7 @@ public abstract class MixinStructureTemplate {
         List<CompoundTag> restored = new ArrayList<>(this.narutoLoading$walls.size());
 
         for (CompoundTag template : this.narutoLoading$walls) {
-            long[] relative = template.getLongArray(Wall.CORNERS_KEY);
+            long[] relative = template.getLongArray(WallCodec.CORNERS_KEY);
             if (relative.length != 4) continue;
 
             long[] absolute = new long[4];
@@ -78,7 +78,7 @@ public abstract class MixinStructureTemplate {
             }
 
             CompoundTag tag = template.copy();
-            tag.putLongArray(Wall.CORNERS_KEY, absolute);
+            tag.putLongArray(WallCodec.CORNERS_KEY, absolute);
             restored.add(tag);
         }
 

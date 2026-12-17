@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import me.kall.narutoloading.config.NarutoConfig;
 import me.kall.narutoloading.wall.Wall;
+import me.kall.narutoloading.wall.WallShape;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -46,12 +47,12 @@ public final class WallLights {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
 
-        if (level == null || !NarutoConfig.worldLightEnabled() || !wall.light || !wall.dimension.equals(level.dimension().location())) {
+        if (level == null || !NarutoConfig.worldLightEnabled() || !wall.light() || !wall.dimension().equals(level.dimension().location())) {
             release(wall);
             return;
         }
 
-        double distance = wall.bounds.distanceToSqr(minecraft.gameRenderer.getMainCamera().getPosition());
+        double distance = wall.shape().bounds().distanceToSqr(minecraft.gameRenderer.getMainCamera().getPosition());
         if (distance > (double) MAX_DISTANCE * MAX_DISTANCE) {
             release(wall);
             return;
@@ -117,18 +118,20 @@ public final class WallLights {
     }
 
     private static @NotNull State create(@NotNull Wall wall) {
-        int cols = wall.faceWidth();
-        int rows = wall.faceHeight();
+        WallShape shape = wall.shape();
+
+        int cols = shape.faceWidth();
+        int rows = shape.faceHeight();
 
         long[] positions = new long[cols * rows];
 
         int index = 0;
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
-                positions[index++] = switch (wall.axisThickness) {
-                    case X -> BlockPos.asLong(wall.minX, wall.minY + row, wall.minZ + col);
-                    case Y -> BlockPos.asLong(wall.minX + col, wall.minY, wall.minZ + row);
-                    default -> BlockPos.asLong(wall.minX + col, wall.minY + row, wall.minZ);
+                positions[index++] = switch (shape.axisThickness()) {
+                    case X -> BlockPos.asLong(shape.minX(), shape.minY() + row, shape.minZ() + col);
+                    case Y -> BlockPos.asLong(shape.minX() + col, shape.minY(), shape.minZ() + row);
+                    default -> BlockPos.asLong(shape.minX() + col, shape.minY() + row, shape.minZ());
                 };
             }
         }

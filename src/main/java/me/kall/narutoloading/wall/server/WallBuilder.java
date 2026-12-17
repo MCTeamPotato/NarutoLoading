@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.LongList;
 import me.kall.narutoloading.network.NarutoNetwork;
 import me.kall.narutoloading.network.message.WallPutMessage;
 import me.kall.narutoloading.wall.Wall;
+import me.kall.narutoloading.wall.WallShape;
 import me.kall.narutoloading.wall.data.WallStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -64,7 +65,7 @@ public final class WallBuilder {
 
         LongList bottom;
         try {
-            bottom = Wall.getLine(bottom1, bottom2);
+            bottom = WallShape.line(bottom1, bottom2);
         } catch (RuntimeException exception) {
             return null;
         }
@@ -127,7 +128,7 @@ public final class WallBuilder {
     }
 
     private static boolean framed(@NotNull ServerLevel level, @NotNull BlockPos from, @NotNull BlockPos to) {
-        for (long position : Wall.getLine(from, to)) {
+        for (long position : WallShape.line(from, to)) {
             if (!WallRules.isFrame(level.getBlockState(BlockPos.of(position)))) return false;
         }
 

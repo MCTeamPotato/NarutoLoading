@@ -35,9 +35,9 @@ final class WallEditorPage implements SettingsPageBuilder {
     WallEditorPage(@NotNull NarutoScreen screen, @NotNull Wall wall) {
         this.screen = screen;
         this.wall = wall;
-        this.media = wall.media;
-        this.volume = wall.volume;
-        this.light = wall.light;
+        this.media = wall.media();
+        this.volume = wall.volume();
+        this.light = wall.light();
     }
 
     @NotNull String title() {
@@ -97,12 +97,12 @@ final class WallEditorPage implements SettingsPageBuilder {
         if (!this.dirty) return;
         if (Minecraft.getInstance().getConnection() == null) return;
 
-        Wall updated = Wall.fromCorners(this.wall.toLongArray(), this.wall.dimension);
+        Wall updated = Wall.fromCorners(this.wall.toLongArray(), this.wall.dimension());
         if (updated == null) return;
 
-        updated.media = this.media;
-        updated.volume = this.volume;
-        updated.light = this.light;
+        updated.settings().media(this.media);
+        updated.settings().volume(this.volume);
+        updated.settings().light(this.light);
 
         this.dirty = false;
         NarutoNetwork.CHANNEL.sendToServer(new WallUpdateMessage(updated));

@@ -43,18 +43,18 @@ public final class WallManager {
     private WallManager() {}
 
     public static void add(@NotNull Wall wall) {
-        Map<Wall, WallTV<?>> walls = DATA.computeIfAbsent(wall.dimension, key -> new LinkedHashMap<>());
+        Map<Wall, WallTV<?>> walls = DATA.computeIfAbsent(wall.dimension(), key -> new LinkedHashMap<>());
 
         WallTV<?> previous = walls.put(wall, create(wall));
         if (previous != null) previous.shutdown(true);
     }
 
     public static boolean remove(@NotNull Wall wall) {
-        Map<Wall, WallTV<?>> walls = DATA.get(wall.dimension);
+        Map<Wall, WallTV<?>> walls = DATA.get(wall.dimension());
         if (walls == null) return false;
 
         WallTV<?> removed = walls.remove(wall);
-        if (walls.isEmpty()) DATA.remove(wall.dimension);
+        if (walls.isEmpty()) DATA.remove(wall.dimension());
         if (removed == null) return false;
 
         WallLights.release(wall);
@@ -87,7 +87,7 @@ public final class WallManager {
     }
 
     public static void putRemote(@NotNull Wall wall) {
-        Map<Wall, WallTV<?>> inDimension = DATA.get(wall.dimension);
+        Map<Wall, WallTV<?>> inDimension = DATA.get(wall.dimension());
         WallTV<?> existing = inDimension == null ? null : inDimension.get(wall);
 
         if (existing == null) {
@@ -96,9 +96,9 @@ public final class WallManager {
         }
 
         Wall current = existing.wall;
-        boolean mediaChanged = !current.media.equals(wall.media);
-        current.media = wall.media;
-        current.volume = wall.volume;
+        boolean mediaChanged = !current.media().equals(wall.media());
+        current.settings().media(wall.media());
+        current.settings().volume(wall.volume());
 
         if (!mediaChanged) return;
 
@@ -143,7 +143,7 @@ public final class WallManager {
     }
 
     public static void observe(@NotNull WallTV<?> tv, @NotNull Frustum frustum) {
-        if (frustum.isVisible(tv.wall.bounds)) tv.lastVisibleNanos = System.nanoTime();
+        if (frustum.isVisible(tv.wall.shape().bounds())) tv.lastVisibleNanos = System.nanoTime();
     }
 
     public static void rebuildActive() {
@@ -157,7 +157,7 @@ public final class WallManager {
 
     public static double distanceTo(@NotNull Wall wall) {
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        return Math.sqrt(wall.bounds.distanceToSqr(camera));
+        return Math.sqrt(wall.shape().bounds().distanceToSqr(camera));
     }
 
     public static @NotNull List<WallTV<?>> getIn(@NotNull ResourceLocation dimension) {
@@ -194,9 +194,9 @@ public final class WallManager {
         List<Candidate> candidates = new ArrayList<>();
 
         for (WallTV<?> tv : walls) {
-            if (!tv.wall.dimension.equals(dimension)) continue;
+            if (!tv.wall.dimension().equals(dimension)) continue;
 
-            double distance = Math.sqrt(tv.wall.bounds.distanceToSqr(camera));
+            double distance = Math.sqrt(tv.wall.shape().bounds().distanceToSqr(camera));
             double limit = tv.isActive() ? activeDistance * ACTIVE_HYSTERESIS : activeDistance;
             if (distance > limit) continue;
             if (cullInvisible && now - tv.lastVisibleNanos > VISIBLE_MEMORY_NANOS) continue;
@@ -238,7 +238,7 @@ public final class WallManager {
         }
 
         for (WallTV<?> tv : walls) {
-            if (!tv.isActive() || !tv.wall.dimension.equals(dimension)) continue;
+            if (!tv.isActive() || !tv.wall.dimension().equals(dimension)) continue;
 
             boolean desired = audible.contains(tv.wall);
             if (tv.audioSelected == desired) continue;
@@ -257,14 +257,14 @@ public final class WallManager {
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
 
         for (WallTV<?> tv : list()) {
-            if (!tv.isActive() || !tv.wall.dimension.equals(dimension)) continue;
+            if (!tv.isActive() || !tv.wall.dimension().equals(dimension)) continue;
 
             tv.setAudioEnabled(tv.audioSelected);
 
             AudioProducer audio = tv.audio.get();
             if (audio == null) continue;
 
-            audio.volume(gain(tv.wall, Math.sqrt(tv.wall.bounds.distanceToSqr(camera))));
+            audio.volume(gain(tv.wall, Math.sqrt(tv.wall.shape().bounds().distanceToSqr(camera))));
         }
     }
 
@@ -273,7 +273,7 @@ public final class WallManager {
         if (falloff <= 0F) return 0F;
 
         float master = Minecraft.getInstance().options.getSoundSourceVolume(SoundSource.MASTER);
-        return NarutoConfig.worldVolume() * wall.volume * master * falloff;
+        return NarutoConfig.worldVolume() * wall.volume() * master * falloff;
     }
 
     private static float falloff(double distance) {
@@ -305,7 +305,7 @@ public final class WallManager {
         int started = 0;
         while (started < MAX_START_PER_TICK && !PENDING.isEmpty()) {
             Wall wall = PENDING.remove(0);
-            if (!wall.dimension.equals(dimension)) continue;
+            if (!wall.dimension().equals(dimension)) continue;
 
             WallTV<?> tv = find(wall);
             if (tv == null || tv.isActive() || !TARGET.contains(wall)) continue;
@@ -334,7 +334,7 @@ public final class WallManager {
     }
 
     private static @Nullable WallTV<?> find(@NotNull Wall wall) {
-        Map<Wall, WallTV<?>> walls = DATA.get(wall.dimension);
+        Map<Wall, WallTV<?>> walls = DATA.get(wall.dimension());
         return walls == null ? null : walls.get(wall);
     }
 
@@ -344,7 +344,7 @@ public final class WallManager {
 
     private static double seekFor(@NotNull Wall wall) {
         MediaRepository media = NarutoContext.get().media();
-        MediaRepository.Media current = wall.media.isBlank() ? media.current() : media.find(wall.media);
+        MediaRepository.Media current = wall.media().isBlank() ? media.current() : media.find(wall.media());
         double duration = current == null || current.video() == null ? 0D : current.video().duration();
 
         if (!(duration > 0D)) return 0D;

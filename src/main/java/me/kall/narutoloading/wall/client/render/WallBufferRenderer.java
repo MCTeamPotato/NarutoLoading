@@ -69,7 +69,7 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
 
         this.planes = new YuvTextures(width, height);
         this.texture = new DynamicTexture(width, height, false);
-        this.location = ResourceLocation.fromNamespaceAndPath(NarutoLoading.MOD_ID, "wall_buffer_" + this.wall.id);
+        this.location = ResourceLocation.fromNamespaceAndPath(NarutoLoading.MOD_ID, "wall_buffer_" + this.wall.id());
         Minecraft.getInstance().getTextureManager().register(this.location, this.texture);
 
         this.framebuffer = glGenFramebuffers();
@@ -117,7 +117,7 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
         VertexConsumer consumer = bufferSource.getBuffer(renderType);
 
         WallGeometry.Coords coords = WallGeometry.computeCoords(this.wall, camera);
-        SurfaceTracker.track(this.wall.dimension, coords);
+        SurfaceTracker.track(this.wall.dimension(), coords);
 
         vertex(consumer, pose, normal, coords.bottomFromX(), coords.bottomFromY(), coords.bottomFromZ(), coords.u0(), coords.v0(), coords.normalX(), coords.normalY(), coords.normalZ());
         vertex(consumer, pose, normal, coords.bottomToX(), coords.bottomToY(), coords.bottomToZ(), coords.u1(), coords.v1(), coords.normalX(), coords.normalY(), coords.normalZ());

@@ -45,9 +45,9 @@ public final class ServerPacketHandler {
             return;
         }
 
-        wall.media = media;
-        wall.volume = Mth.clamp(volume, 0.0F, 2.0F);
-        wall.light = light;
+        wall.settings().media(media);
+        wall.settings().volume(Mth.clamp(volume, 0.0F, 2.0F));
+        wall.settings().light(light);
         storage.update(wall);
 
         NarutoNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), new WallPutMessage(wall.toTag()));
@@ -91,14 +91,14 @@ public final class ServerPacketHandler {
             return;
         }
 
-        if (wall.areaInvolved().size() > ServerConfig.wallMaxArea()) {
+        if (wall.shape().areaInvolved().size() > ServerConfig.wallMaxArea()) {
             reject(player, "cleaning an oversized wall");
             return;
         }
 
-        LongSet border = wall.borderInvolved();
+        LongSet border = wall.shape().borderInvolved();
 
-        for (long position : wall.areaInvolved()) {
+        for (long position : wall.shape().areaInvolved()) {
             if (border.contains(position)) continue;
             level.destroyBlock(BlockPos.of(position), true, player);
         }

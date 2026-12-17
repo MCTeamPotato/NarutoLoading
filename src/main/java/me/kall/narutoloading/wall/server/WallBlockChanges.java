@@ -17,7 +17,7 @@ public final class WallBlockChanges {
         WallStorage storage = WallStorage.get(level);
         Wall wall = storage.get(event.blockPos());
 
-        if (wall == null || !wall.borderInvolved().contains(event.blockPos())) return;
+        if (wall == null || !wall.shape().borderInvolved().contains(event.blockPos())) return;
         if (WallRules.isFrame(event.newState())) return;
 
         storage.remove(wall);

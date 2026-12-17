@@ -49,7 +49,7 @@ public final class WallValidation {
             Queue queue = new Queue();
 
             for (Wall wall : WallStorage.get(level).all()) {
-                for (long position : wall.borderInvolved()) queue.borders.add(new Border(wall, position));
+                for (long position : wall.shape().borderInvolved()) queue.borders.add(new Border(wall, position));
             }
 
             QUEUES.put(level.dimension().location(), queue);

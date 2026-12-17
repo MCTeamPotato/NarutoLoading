@@ -3,6 +3,8 @@ package me.kall.narutoloading.wall.server;
 import me.kall.narutoloading.network.NarutoNetwork;
 import me.kall.narutoloading.network.message.WallPutMessage;
 import me.kall.narutoloading.wall.Wall;
+import me.kall.narutoloading.wall.WallCodec;
+import me.kall.narutoloading.wall.WallShape;
 import me.kall.narutoloading.wall.data.WallStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -27,8 +29,10 @@ public final class WallTemplates {
         List<CompoundTag> walls = new ArrayList<>();
 
         for (Wall wall : WallStorage.get(level).all()) {
-            if (wall.minX < min.getX() || wall.minY < min.getY() || wall.minZ < min.getZ()) continue;
-            if (wall.maxX > max.getX() + 1 || wall.maxY > max.getY() + 1 || wall.maxZ > max.getZ() + 1) continue;
+            WallShape shape = wall.shape();
+
+            if (shape.minX() < min.getX() || shape.minY() < min.getY() || shape.minZ() < min.getZ()) continue;
+            if (shape.maxX() > max.getX() + 1 || shape.maxY() > max.getY() + 1 || shape.maxZ() > max.getZ() + 1) continue;
 
             walls.add(relative(wall, min));
         }
@@ -63,10 +67,10 @@ public final class WallTemplates {
         }
 
         CompoundTag tag = new CompoundTag();
-        tag.putLongArray(Wall.CORNERS_KEY, corners);
-        tag.putString(Wall.MEDIA_KEY, wall.media);
-        tag.putFloat(Wall.VOLUME_KEY, wall.volume);
-        tag.putBoolean(Wall.LIGHT_KEY, wall.light);
+        tag.putLongArray(WallCodec.CORNERS_KEY, corners);
+        tag.putString(WallCodec.MEDIA_KEY, wall.media());
+        tag.putFloat(WallCodec.VOLUME_KEY, wall.volume());
+        tag.putBoolean(WallCodec.LIGHT_KEY, wall.light());
         return tag;
     }
 }

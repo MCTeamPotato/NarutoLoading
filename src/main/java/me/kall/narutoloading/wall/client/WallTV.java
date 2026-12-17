@@ -46,7 +46,7 @@ public abstract class WallTV<T> extends AbstractTV<T> {
     @Override
     public boolean prerequisite() {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && level.dimension().location().equals(this.wall.dimension)) return true;
+        if (level != null && level.dimension().location().equals(this.wall.dimension())) return true;
 
         if (this.isRunning()) this.shutdown(true);
         return false;
@@ -54,7 +54,7 @@ public abstract class WallTV<T> extends AbstractTV<T> {
 
     @Override
     public @Nullable VideoArgs newVideoArgs() {
-        MediaRepository.Media media = this.wall.media.isBlank() ? this.media.current() : this.media.find(this.wall.media);
+        MediaRepository.Media media = this.wall.media().isBlank() ? this.media.current() : this.media.find(this.wall.media());
         return media == null ? null : media.video();
     }
 
@@ -62,7 +62,7 @@ public abstract class WallTV<T> extends AbstractTV<T> {
     public @Nullable AudioArgs newAudioArgs() {
         if (!this.audioSelected || !NarutoConfig.worldAudioEnabled()) return null;
 
-        MediaRepository.Media media = this.wall.media.isBlank() ? this.media.current() : this.media.find(this.wall.media);
+        MediaRepository.Media media = this.wall.media().isBlank() ? this.media.current() : this.media.find(this.wall.media());
         return media == null ? null : media.audio();
     }
 

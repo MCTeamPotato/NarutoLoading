@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Block.class)
 public abstract class MixinBlock {
-    @Inject(method = "shouldRenderFace", at = @At("RETURN"), cancellable = true, require = 0)
+    @Inject(method = "shouldRenderFace", at = @At("RETURN"), cancellable = true)
     private static void hideForVideo(BlockState state, BlockGetter level, BlockPos offset, Direction face, BlockPos pos, @NotNull CallbackInfoReturnable<Boolean> cir) {
         if (cir.getReturnValueZ() && SurfaceTracker.hidesFace(offset, face)) cir.setReturnValue(false);
     }

@@ -1,7 +1,9 @@
 package me.kall.narutoloading.wall.geometry;
 
 import me.kall.narutoloading.wall.Wall;
+import me.kall.narutoloading.wall.WallShape;
 import net.minecraft.client.Camera;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -28,10 +30,12 @@ public final class WallGeometry {
 
         double camX = camVec.x, camY = camVec.y, camZ = camVec.z;
 
-        int minX = wall.minX, minY = wall.minY, minZ = wall.minZ;
-        int maxX = wall.maxX, maxY = wall.maxY, maxZ = wall.maxZ;
+        WallShape shape = wall.shape();
 
-        double[] corners = wall.sortedCorners(camX, camY, camZ, upVec);
+        int minX = shape.minX(), minY = shape.minY(), minZ = shape.minZ();
+        int maxX = shape.maxX(), maxY = shape.maxY(), maxZ = shape.maxZ();
+
+        double[] corners = shape.sortedCorners(camX, camY, camZ, upVec);
 
         double bottomFromX = corners[0], bottomFromY = corners[1], bottomFromZ = corners[2];
         double bottomToX = corners[3], bottomToY = corners[4], bottomToZ = corners[5];
@@ -39,7 +43,7 @@ public final class WallGeometry {
         double topToX = corners[9], topToY = corners[10], topToZ = corners[11];
 
         double normalX = 0, normalY = 0, normalZ = 0;
-        switch (wall.axisThickness) {
+        switch (shape.axisThickness()) {
             case X -> normalX = Math.abs(camX - minX) < Math.abs(camX - maxX) ? -1 : 1;
             case Y -> normalY = Math.abs(camY - minY) < Math.abs(camY - maxY) ? -1 : 1;
             case Z -> normalZ = Math.abs(camZ - minZ) < Math.abs(camZ - maxZ) ? -1 : 1;
@@ -114,7 +118,7 @@ public final class WallGeometry {
             rightX = -preRightX; rightY = -preRightY; rightZ = -preRightZ;
         }
 
-        Frame frame = new Frame(wall.centerX, wall.centerY, wall.centerZ, rightX, rightY, rightZ, upX, upY, upZ);
+        Frame frame = new Frame(shape.centerX(), shape.centerY(), shape.centerZ(), rightX, rightY, rightZ, upX, upY, upZ);
 
         float u0 = frame.u(bottomFromX, bottomFromY, bottomFromZ), v0 = frame.v(bottomFromX, bottomFromY, bottomFromZ);
         float u1 = frame.u(bottomToX, bottomToY, bottomToZ), v1 = frame.v(bottomToX, bottomToY, bottomToZ);
@@ -148,17 +152,21 @@ public final class WallGeometry {
 
     @Nullable
     public static Vec3 getIntersection(@NotNull Vec3 origin, @NotNull Vec3 direction, @NotNull Wall wall) {
-        double leftBottomX = wall.leftBottom.getX();
-        double leftBottomY = wall.leftBottom.getY();
-        double leftBottomZ = wall.leftBottom.getZ();
+        BlockPos leftBottom = wall.leftBottom();
+        BlockPos rightBottom = wall.rightBottom();
+        BlockPos leftTop = wall.leftTop();
 
-        double rightBottomX = wall.rightBottom.getX();
-        double rightBottomY = wall.rightBottom.getY();
-        double rightBottomZ = wall.rightBottom.getZ();
+        double leftBottomX = leftBottom.getX();
+        double leftBottomY = leftBottom.getY();
+        double leftBottomZ = leftBottom.getZ();
 
-        double leftTopX = wall.leftTop.getX();
-        double leftTopY = wall.leftTop.getY();
-        double leftTopZ = wall.leftTop.getZ();
+        double rightBottomX = rightBottom.getX();
+        double rightBottomY = rightBottom.getY();
+        double rightBottomZ = rightBottom.getZ();
+
+        double leftTopX = leftTop.getX();
+        double leftTopY = leftTop.getY();
+        double leftTopZ = leftTop.getZ();
 
         double originX = origin.x;
         double originY = origin.y;

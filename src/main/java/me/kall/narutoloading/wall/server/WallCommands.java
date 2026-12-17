@@ -73,10 +73,10 @@ public final class WallCommands {
 
         for (int index = 0; index < count; index++) {
             Wall wall = walls.get(index);
-            String text = "#" + (index + 1) + " " + wall.leftBottom.toShortString() + " -> " + wall.rightBottom.toShortString()
-                    + ", media='" + (wall.media.isBlank() ? "<current>" : wall.media) + "'"
-                    + ", volume=" + String.format(Locale.ROOT, "%.2f", wall.volume)
-                    + ", size=" + wall.widthX + "x" + wall.widthY + "x" + wall.widthZ;
+            String text = "#" + (index + 1) + " " + wall.leftBottom().toShortString() + " -> " + wall.rightBottom().toShortString()
+                    + ", media='" + (wall.media().isBlank() ? "<current>" : wall.media()) + "'"
+                    + ", volume=" + String.format(Locale.ROOT, "%.2f", wall.volume())
+                    + ", size=" + wall.shape().widthX() + "x" + wall.shape().widthY() + "x" + wall.shape().widthZ();
 
             context.getSource().sendSuccess(() -> Component.literal(text), false);
         }
@@ -91,11 +91,11 @@ public final class WallCommands {
             return 0;
         }
 
-        String text = wall.leftBottom.toShortString() + " -> " + wall.rightBottom.toShortString()
-                + ", media='" + (wall.media.isBlank() ? "<current>" : wall.media) + "'"
-                + ", volume=" + String.format(Locale.ROOT, "%.2f", wall.volume)
-                + ", size=" + wall.widthX + "x" + wall.widthY + "x" + wall.widthZ
-                + ", area=" + wall.areaInvolved().size();
+        String text = wall.leftBottom().toShortString() + " -> " + wall.rightBottom().toShortString()
+                + ", media='" + (wall.media().isBlank() ? "<current>" : wall.media()) + "'"
+                + ", volume=" + String.format(Locale.ROOT, "%.2f", wall.volume())
+                + ", size=" + wall.shape().widthX() + "x" + wall.shape().widthY() + "x" + wall.shape().widthZ()
+                + ", area=" + wall.shape().areaInvolved().size();
 
         context.getSource().sendSuccess(() -> Component.literal(text), false);
         return 1;

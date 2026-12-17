@@ -75,13 +75,13 @@ public final class WallStorage extends SavedData {
     private void install(@NotNull Wall wall) {
         this.walls.put(wall, wall);
 
-        for (long position : wall.areaInvolved()) {
+        for (long position : wall.shape().areaInvolved()) {
             if (!this.positions.containsKey(position)) this.positions.put(position, wall);
         }
     }
 
     private void unindex(@NotNull Wall wall) {
-        for (long position : wall.areaInvolved()) {
+        for (long position : wall.shape().areaInvolved()) {
             if (this.positions.get(position) == wall) this.positions.remove(position);
         }
     }
