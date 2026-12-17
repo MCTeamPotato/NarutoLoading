@@ -7,6 +7,8 @@ public interface FrameRenderer<T> {
 
     void update(int width, int height, @Nullable T frame);
 
+    default void updateLight(int width, int height, @Nullable T frame) {}
+
     void render();
 
     void shutdown();

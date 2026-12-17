@@ -103,6 +103,13 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
     }
 
     @Override
+    public void updateLight(int width, int height, @Nullable ByteBuffer frame) {
+        if (frame == null) return;
+
+        WallLights.sample(this.wall, width, height, frame);
+    }
+
+    @Override
     public void render() {
         ResourceLocation location = this.location;
         PoseStack poseStack = WallRenderContext.poseStack();

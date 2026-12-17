@@ -208,6 +208,10 @@ public abstract class AbstractTV<T> {
     }
 
     public synchronized void tick() {
+        this.tick(true);
+    }
+
+    public synchronized void tick(boolean render) {
         if (!this.isRunning()) this.setup(0D);
 
         AbstractFrameProducer<T> video = this.video.get();
@@ -237,7 +241,7 @@ public abstract class AbstractTV<T> {
         }
 
         if (!timeLine.isStarted()) {
-            if (video != null) this.renderer.render();
+            if (render && video != null) this.renderer.render();
             return;
         }
 
@@ -249,10 +253,14 @@ public abstract class AbstractTV<T> {
 
                 if (video.consumeStarvation()) timeLine.detectLagSpike();
 
-                this.renderer.update(video.scaledWidth(), video.scaledHeight(), frame == null ? null : frame.data());
+                int width = video.scaledWidth();
+                int height = video.scaledHeight();
+
+                if (render) this.renderer.update(width, height, frame == null ? null : frame.data());
+                else this.renderer.updateLight(width, height, frame == null ? null : frame.data());
             }
 
-            this.renderer.render();
+            if (render) this.renderer.render();
         }
 
         if (audio != null && timeLine.nearEnd()) this.nextAudioTask.compareAndSet(null, CompletableFuture.supplyAsync(() -> this.buildAudio(audio.args)));

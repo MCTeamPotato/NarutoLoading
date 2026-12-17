@@ -65,7 +65,7 @@ public class NarutoLoadingClient {
     @SubscribeEvent
     public static void renderWalls(@NotNull RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
-        WallRenderer.render(event.getPoseStack(), event.getCamera());
+        WallRenderer.render(event.getPoseStack(), event.getCamera(), event.getFrustum());
     }
 
     @SubscribeEvent
