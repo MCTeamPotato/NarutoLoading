@@ -253,11 +253,7 @@ public abstract class AbstractTV<T> {
 
                 if (video.consumeStarvation()) timeLine.detectLagSpike();
 
-                int width = video.scaledWidth();
-                int height = video.scaledHeight();
-
-                if (render) this.renderer.update(width, height, frame == null ? null : frame.data());
-                else this.renderer.updateLight(width, height, frame == null ? null : frame.data());
+                if (render) this.renderer.update(video.scaledWidth(), video.scaledHeight(), frame == null ? null : frame.data());
             }
 
             if (render) this.renderer.render();

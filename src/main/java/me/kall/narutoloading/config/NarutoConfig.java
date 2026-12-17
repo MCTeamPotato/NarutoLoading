@@ -34,7 +34,6 @@ public class NarutoConfig {
     public static final String WORLD_MAX_WIDTH = "worldMaxWidth";
     public static final String WORLD_MAX_HEIGHT = "worldMaxHeight";
     public static final String WORLD_CULL_FACES = "worldCullFaces";
-    public static final String WORLD_LIGHT_ENABLED = "worldLightEnabled";
     public static final String WORLD_AUDIO_ENABLED = "worldAudioEnabled";
     public static final String WORLD_VOLUME = "worldVolume";
     public static final String WORLD_AUDIO_MAX_DISTANCE = "worldAudioMaxDistance";
@@ -44,10 +43,10 @@ public class NarutoConfig {
     private static @NotNull Config create() {
         try {
             Config config = defaults(Config.builder().file("config/narutoloading.properties")).autoCreate(true).build();
-            return retire(config, "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldMaxAudio");
+            return retire(config, "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldMaxAudio", "worldLightEnabled");
         } catch (Throwable throwable) {
             System.err.println("[NarutoLoading] Exception loading the config file, falling back to in-memory defaults: " + throwable.getMessage());
-            return retire(defaults(Config.builder()).build(), "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldMaxAudio");
+            return retire(defaults(Config.builder()).build(), "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldMaxAudio", "worldLightEnabled");
         }
     }
 
@@ -161,10 +160,6 @@ public class NarutoConfig {
 
     public static boolean cullFaces() {
         return NarutoSettings.WORLD_CULL_FACES.read(CONFIG);
-    }
-
-    public static boolean worldLightEnabled() {
-        return NarutoSettings.WORLD_LIGHT_ENABLED.read(CONFIG);
     }
 
     public static boolean worldAudioEnabled() {

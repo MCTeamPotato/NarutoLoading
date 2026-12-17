@@ -13,7 +13,6 @@ import me.kall.narutoloading.client.input.PasteListener;
 import me.kall.narutoloading.playback.early.EarlySessionHandoff;
 import me.kall.narutoloading.wall.client.WallDebugCommand;
 import me.kall.narutoloading.wall.client.cull.SurfaceTracker;
-import me.kall.narutoloading.wall.client.light.WallLights;
 import me.kall.narutoloading.wall.client.WallManager;
 import me.kall.narutoloading.wall.client.render.WallRenderer;
 import net.minecraft.client.Minecraft;
@@ -44,7 +43,6 @@ public class NarutoLoadingClient {
 
         Substitution.tick();
         SurfaceTracker.tick();
-        WallLights.tick();
     }
 
     @SubscribeEvent

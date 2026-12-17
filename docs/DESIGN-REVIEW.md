@@ -29,8 +29,8 @@
 | `wall` | 墙的数据模型、服务端权威存储、网络指令、客户端调度与渲染 | `Wall`（+ `WallShape`/`WallIdentity`/`WallSettings`/`WallCodec`）、`WallManager`、`WallTV`、`wall.data.WallStorage`、`wall.server.*` |
 | `media` | 媒体扫描、ffprobe 缓存、选择策略、导入与 yt-dlp 下载 | `MediaRepository`、`MediaScanner`、`MediaSelector`、`media.download.*` |
 | `config` | 客户端/服务端配置、`Setting<T>` 编解码快照（支持 Undo） | `NarutoConfig`、`NarutoSettings`、`wall.server.ServerConfig` |
-| `client.ui` | Modern UI/NarutoUI 设置屏：媒体、加载屏、墙、通用 | `NarutoScreen`、`MediaPage`、`WallsPage`、`WallEditorPage` |
-| `mixin` | 替换加载屏与主菜单背景、淡出、墙发光、墙面剔除、帧率解锁 | `MixinLoadingOverlay`、`MixinTitleScreen`、`MixinBlockLightEngine`、`unlock.*` |
+| `client.ui` | Modern UI/NarutoUI 设置屏：媒体、加载屏、墙、通用 | `NarutoScreen`、`MediaPage`、`WallsPage` |
+| `mixin` | 替换加载屏与主菜单背景、淡出、墙面剔除、帧率解锁 | `MixinLoadingOverlay`、`MixinTitleScreen`、`MixinBlock`、`unlock.*` |
 | `network` | 墙同步/更新/删除/清空/打开配置 | `NarutoNetwork`、`network.message.*` |
 | `core` | 单例上下文、线程池、工具定位、游戏路径、进程执行 | `NarutoContext`、`Workers`、`ToolRegistry`、`Executable` |
 
@@ -102,7 +102,7 @@ MediaRepository.refresh()
          └─ ServerPacketHandler 校验距离/媒体名 → 写存储 → 广播
 ```
 
-- 墙的身份（四角坐标 + 维度 + id/hash）在 `wall/WallIdentity.java`；几何量（包围盒、轴、面宽高、占用位置）在 `wall/WallShape.java`；可变播放参数（media/volume/light）在 `wall/WallSettings.java`；NBT 编解码在 `wall/WallCodec.java`。`Wall` 只持有这三件并转发访问。没有 owner、revision、创建时间。
+- 墙的身份（四角坐标 + 维度 + id/hash）在 `wall/WallIdentity.java`；几何量（包围盒、轴、面宽高、占用位置）在 `wall/WallShape.java`；可变播放参数（media/volume）在 `wall/WallSettings.java`；NBT 编解码在 `wall/WallCodec.java`。`Wall` 只持有这三件并转发访问。没有 owner、revision、创建时间。
 - 每维度一个 `SavedData`，同时维护 `areaInvolved` 位置索引（`wall/data/WallStorage.java:19`、`:41`）。
 - 结构方块通过 `WallTemplates` 把墙一起存进结构并随放置重建（`wall/server/WallTemplates.java`）。
 - 当前同步是**单包全量**：`WallInteractions.sync` 把一个 `ListTag` 一次发完，没有分页、字节预算或快照版本（`wall/server/WallInteractions.java:45`）。协议版本固定为 `"1"`，且没有随功能变化升级的机制（`network/NarutoNetwork.java:15`）。
@@ -127,7 +127,6 @@ WallRenderer（AFTER_ENTITIES）
 
 - 当前维度的所有墙都会激活；只有"每 tick 最多启动 1 面、停用 2 面"的内部配额用于摊平解码器启动开销。距离、并发墙数、可见性暂停与发声数量限制已于 2026-12-17 移除。
 - 播放节奏在渲染阶段驱动：`WallRenderer.render` 里逐墙调用 `tv.tick()`（`wall/client/render/WallRenderer.java:30`）。墙的调度与音频在客户端 tick 驱动。这是刻意的分工，但意味着"模拟"跨了两个阶段。
-- 发光是从帧的 Y 平面采样亮度，写进 `WallLights` 的快照，再通过 `BlockLightEngine#getEmission` 的 `ModifyReturnValue` 注入（`mixin/light/MixinBlockLightEngine.java:19`），不覆盖 `BlockState#getLightEmission`，所以能与改光照的模组共存。
 - 面剔除由 `SurfaceTracker` 记录"当前视角下墙面实际占据的平面"，再让 `Block#shouldRenderFace` 跳过与该平面重合的方块面，减少遮挡与 z-fighting（`wall/client/cull/SurfaceTracker.java:24`、`mixin/cull/MixinBlock.java:18`）。
 
 ## 5. 设计强项
@@ -139,7 +138,7 @@ WallRenderer（AFTER_ENTITIES）
 5. **墙的启停按 tick 摊平。** 评估周期与激活/停用配额避免一次性拉起多个 FFmpeg；当前不再按距离、可见性或数量限制哪些墙播放（`wall/client/WallManager.java`）。
 6. **服务端权威 + 存档集成。** 墙数据在服务端 `SavedData`，结构块能带走墙，客户端只做展示与请求；编辑请求有距离与媒体名校验（`network/handler/ServerPacketHandler.java:26`）。
 7. **媒体探测缓存的失效条件正确。** `mtime + size` 同时变化才重探，既避免每次扫描都跑 ffprobe，也能感知替换文件（`media/MediaRepository.java:348`）。
-8. **兼容性靠"旁路注入"而不是"抢所有权"。** 发光注入 `BlockLightEngine`、帧率上限取 `max(原值, 视频 fps)`、暂停时只修饰 alpha，这些都降低了与其它模组的冲突面（`mixin/light/MixinBlockLightEngine.java:19`、`mixin/unlock/MixinMinecraft.java:15`）。
+8. **兼容性靠"旁路注入"而不是"抢所有权"。** 帧率上限取 `max(原值, 视频 fps)`、暂停时只修饰 alpha，这些都降低了与其它模组的冲突面（`mixin/unlock/MixinMinecraft.java:15`）。
 9. **早期路径有意识隔离。** 引导类不引用游戏类，实现类经独立 classloader 加载；交接使用系统属性而不是静态引用，避免类加载器泄漏（`agent/NarutoLoadingAgent.java:20`、`playback/early/EarlySessionHandoff.java:31`）。
 
 ## 6. 结构性风险与限制
@@ -148,7 +147,7 @@ WallRenderer（AFTER_ENTITIES）
 
 | 编号 | 问题 | 证据 | 影响 | 建议阶段 |
 | --- | --- | --- | --- | --- |
-| R1 | **墙没有所有权与配额**：任意玩家在编辑距离内都能改片、改音量、删除、清空（清空会真实破坏方块并掉落） | `wall/WallSettings.java` 只有 media/volume/light，没有 owner；`ServerPacketHandler.java:26`、`:77`；`wall/server/WallRules.java:16` | 公开服可被恶意或误操作破坏；无审计与追责 | P1 |
+| R1 | **墙没有所有权与配额**：任意玩家在编辑距离内都能改片、改音量、删除、清空（清空会真实破坏方块并掉落） | `wall/WallSettings.java` 只有 media/volume，没有 owner；`ServerPacketHandler.java:26`、`:77`；`wall/server/WallRules.java:16` | 公开服可被恶意或误操作破坏；无审计与追责 | P1 |
 | R2 | **同步是单包全量**，无分页/字节预算/版本号 | `wall/server/WallInteractions.java:42`；`network/message/WallSyncMessage.java` | 墙多时可能超过网络包上限或造成登录卡顿；协议版本从未 bump | P2 |
 | R3 | **媒体只有名字，没有可用性协商** | `wall/WallSettings.java` 的 `media` 字段；`network/message/WallSyncMessage.java` | 缺文件的玩家看到空白或占位，且没有"为什么"；管理员不知道谁缺片 | P3 |
 | R4 | **每面墙独立 FFmpeg、独立原生帧队列、独立纹理/framebuffer** | `playback/produce/NarutoProducers.java:17`；`wall/client/WallTV.java:74`；`WallBufferRenderer` 每墙 `YuvTextures` + `DynamicTexture` + FBO；帧格式是 `yuv420p`（`playback/produce/video/BufferFrameProducer.java:56`） | 同片多墙重复解码；内存随墙数线性增长。720p 单帧约 1.4 MB，60 fps 一秒缓冲约 83 MB；1080p60 约 187 MB/墙。**并发上限已移除，成本不再被封顶** | P4（暂缓） |

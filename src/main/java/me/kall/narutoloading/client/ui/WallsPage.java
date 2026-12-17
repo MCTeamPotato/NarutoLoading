@@ -42,7 +42,6 @@ final class WallsPage implements SettingsPageBuilder {
     private @Nullable Wall selected;
     private String pendingMedia = "";
     private float pendingVolume = 1.0F;
-    private boolean pendingLight;
     private boolean dirty;
 
     private final SaveDebouncer saver = new SaveDebouncer();
@@ -98,11 +97,7 @@ final class WallsPage implements SettingsPageBuilder {
                             .slider("narutoloading.walls.volume", "narutoloading.walls.volume.desc", 0, 200, () -> Math.round(this.pendingVolume * 100.0F), value -> {
                                 this.pendingVolume = value / 100.0F;
                                 this.markDirty();
-                            }, value -> value + "%")
-                            .toggle("narutoloading.walls.light", "narutoloading.walls.light.desc", () -> this.pendingLight, value -> {
-                                this.pendingLight = value;
-                                this.markDirty();
-                            });
+                            }, value -> value + "%");
                 });
 
                 page.section("narutoloading.walls.section.actions", section -> section
@@ -115,8 +110,7 @@ final class WallsPage implements SettingsPageBuilder {
         page.collapsibleCard("narutoloading.walls.render", "narutoloading.walls.section.render", "narutoloading.walls.render.summary", true, null, section -> section
                         .number("narutoloading.walls.width", "narutoloading.walls.width.desc", 16, 3840, () -> this.screen.settings().get(NarutoSettings.WORLD_MAX_WIDTH), value -> this.screen.set(NarutoSettings.WORLD_MAX_WIDTH, value))
                         .number("narutoloading.walls.height", "narutoloading.walls.height.desc", 16, 2160, () -> this.screen.settings().get(NarutoSettings.WORLD_MAX_HEIGHT), value -> this.screen.set(NarutoSettings.WORLD_MAX_HEIGHT, value))
-                        .toggle("narutoloading.walls.cullFaces", "narutoloading.walls.cullFaces.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_CULL_FACES), value -> this.screen.set(NarutoSettings.WORLD_CULL_FACES, value))
-                        .toggle("narutoloading.walls.lightEnabled", "narutoloading.walls.lightEnabled.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_LIGHT_ENABLED), value -> this.screen.set(NarutoSettings.WORLD_LIGHT_ENABLED, value)));
+                        .toggle("narutoloading.walls.cullFaces", "narutoloading.walls.cullFaces.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_CULL_FACES), value -> this.screen.set(NarutoSettings.WORLD_CULL_FACES, value)));
 
         page.collapsibleCard("narutoloading.walls.audio", "narutoloading.walls.section.audio", "narutoloading.walls.audio.summary", false, null, section -> section
                         .toggle("narutoloading.walls.audioEnabled", "narutoloading.walls.audioEnabled.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_AUDIO_ENABLED), value -> this.screen.set(NarutoSettings.WORLD_AUDIO_ENABLED, value))
@@ -147,7 +141,6 @@ final class WallsPage implements SettingsPageBuilder {
         this.selected = target;
         this.pendingMedia = target == null ? "" : target.media();
         this.pendingVolume = target == null ? 1.0F : target.volume();
-        this.pendingLight = target != null && target.light();
         this.dirty = false;
     }
 
@@ -157,7 +150,6 @@ final class WallsPage implements SettingsPageBuilder {
         this.selected = wall;
         this.pendingMedia = wall.media();
         this.pendingVolume = wall.volume();
-        this.pendingLight = wall.light();
         this.dirty = false;
 
         MuiModApi.postToUiThread(this.screen::reloadPage);
@@ -180,7 +172,6 @@ final class WallsPage implements SettingsPageBuilder {
 
         updated.settings().media(this.pendingMedia);
         updated.settings().volume(this.pendingVolume);
-        updated.settings().light(this.pendingLight);
 
         this.dirty = false;
         NarutoNetwork.CHANNEL.sendToServer(new WallUpdateMessage(updated));
@@ -244,17 +235,6 @@ final class WallsPage implements SettingsPageBuilder {
         for (WallTV<?> tv : WallManager.getIn(level.dimension().location())) walls.add(tv.wall);
         walls.sort(Comparator.comparingDouble(WallManager::distanceTo));
         return walls;
-    }
-
-    static int indexOf(@Nullable Wall wall) {
-        if (wall == null) return -1;
-
-        Minecraft minecraft = Minecraft.getInstance();
-        ClientLevel level = minecraft.level;
-        if (level == null) return -1;
-
-        List<Wall> walls = walls(level);
-        return walls.indexOf(wall);
     }
 
     static @NotNull String describe(@Nullable Wall wall) {

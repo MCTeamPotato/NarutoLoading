@@ -5,12 +5,10 @@ import org.jetbrains.annotations.NotNull;
 public final class WallSettings {
     private String media;
     private float volume;
-    private boolean light;
 
-    public WallSettings(@NotNull String media, float volume, boolean light) {
+    public WallSettings(@NotNull String media, float volume) {
         this.media = media;
         this.volume = volume;
-        this.light = light;
     }
 
     public @NotNull String media() {
@@ -27,13 +25,5 @@ public final class WallSettings {
 
     public void volume(float volume) {
         this.volume = volume;
-    }
-
-    public boolean light() {
-        return this.light;
-    }
-
-    public void light(boolean light) {
-        this.light = light;
     }
 }

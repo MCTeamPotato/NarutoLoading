@@ -114,7 +114,7 @@ P0 ─────────────→ P6 → P7
 - 分页同步：`SyncBegin{token, totalPages, revision}` → `SyncPage{token, index, ListTag}` → `SyncEnd{token}`。客户端聚合后一次性 `applyRemote`，避免半套墙的中间态。
 - 分页按**字节预算**而不是固定条数（建议 16–32 KB/页），因为单个 Wall NBT 可能很大（四个角、媒体名、owner）。
 - 增加 `revision`（`WallStorage` 每次写操作自增）：客户端已有同一 revision 时只收 `SyncNotModified`，减少重复传输。
-- 增量消息带 `revision`：客户端丢弃旧 revision 的 `Put/Update/Remove`，解决乱序覆盖。`WallUpdateMessage` 目前是"角点 + 媒体名 + 音量 + 发光"的字段式结构，加 revision 时保持字段式，不要改成整包 NBT，否则单条增量会变大。
+- 增量消息带 `revision`：客户端丢弃旧 revision 的 `Put/Update/Remove`，解决乱序覆盖。`WallUpdateMessage` 目前是"角点 + 媒体名 + 音量"的字段式结构，加 revision 时保持字段式，不要改成整包 NBT，否则单条增量会变大。
 - 可选的空间订阅（后续优化，不在本阶段强制）：客户端上报所在区块/关注半径，服务端只推该范围；先做分页，保证大服能连上。
 - 协议能力协商：P0 的能力位决定走新分页还是旧全量包；旧客户端继续走旧路径。
 
@@ -151,7 +151,7 @@ P0 ─────────────→ P6 → P7
 - 缩略图在客户端本地生成（ffmpeg `-ss` 取一帧），缓存为 PNG；用于墙编辑器和缺失占位，**不通过服务器传输**。
 - 媒体分发保持非目标。若未来要做，必须单独立项并满足：管理员显式开启、局域网/HTTP 可选、只传原始文件、玩家明确同意、带宽/磁盘配额。
 
-**改动面**：`media/MediaFingerprints`（新）、`media/MediaThumbnails`（新）、`network`（能力上报与查询）、`WallsPage`/`WallEditorPage`、`Wall` NBT。
+**改动面**：`media/MediaFingerprints`（新）、`media/MediaThumbnails`（新）、`network`（能力上报与查询）、`WallsPage`、`Wall` NBT。
 
 **兼容与回滚**：指纹可缺省；不上报的客户端只是看不到"缺失"提示；回滚后墙照常播放。
 

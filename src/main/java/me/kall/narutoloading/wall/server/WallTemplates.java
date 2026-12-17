@@ -70,7 +70,6 @@ public final class WallTemplates {
         tag.putLongArray(WallCodec.CORNERS_KEY, corners);
         tag.putString(WallCodec.MEDIA_KEY, wall.media());
         tag.putFloat(WallCodec.VOLUME_KEY, wall.volume());
-        tag.putBoolean(WallCodec.LIGHT_KEY, wall.light());
         return tag;
     }
 }

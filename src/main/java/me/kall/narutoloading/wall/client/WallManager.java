@@ -6,7 +6,6 @@ import me.kall.narutoloading.media.MediaRepository;
 import me.kall.narutoloading.playback.produce.audio.AudioProducer;
 import me.kall.narutoloading.playback.produce.util.TimeLine;
 import me.kall.narutoloading.wall.Wall;
-import me.kall.narutoloading.wall.client.light.WallLights;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
@@ -53,15 +52,12 @@ public final class WallManager {
         if (walls.isEmpty()) DATA.remove(wall.dimension());
         if (removed == null) return false;
 
-        WallLights.release(wall);
         removed.state = WallTV.State.DORMANT;
         removed.shutdown(true);
         return true;
     }
 
     public static void clear() {
-        WallLights.releaseAll();
-
         for (WallTV<?> tv : list()) {
             tv.state = WallTV.State.DORMANT;
             tv.shutdown(true);
@@ -286,7 +282,6 @@ public final class WallManager {
     }
 
     private static void deactivate(@NotNull WallTV<?> tv) {
-        WallLights.release(tv.wall);
         tv.audioSelected = false;
         tv.state = WallTV.State.DORMANT;
         tv.shutdown(true);

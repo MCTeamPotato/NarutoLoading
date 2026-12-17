@@ -22,11 +22,10 @@ Despite the name, nothing here is Naruto-specific. Any video works.
 ### Video walls
 
 - Build a rectangular frame from an allowed block (stone, stone bricks, quartz, glass, iron blocks and a few more by default), hold a stick, sneak, and right-click the two bottom corners of the frame. The inside becomes a screen.
-- Sneak and right-click a finished wall with an empty hand to open its own editor: choose the clip, set its volume (0–200%), enable glow, restart it, clear the blocks inside (they are destroyed and drop as items), or delete the wall. Changes are sent to the server as you make them — there is no Save button.
+- Sneak and right-click a finished wall with an empty hand to open the settings screen on the World Walls page: choose the clip, set its volume (0–200%), restart it, clear the blocks inside (they are destroyed and drop as items), or delete the wall. Changes are sent to the server as you make them — there is no Save button.
 - A wall can pin one clip or follow whatever the media library picked last.
 - The picture fills the frame, so match the frame's proportions to the video if you do not want it stretched.
 - Every wall in the current dimension plays continuously; decoding starts when the wall appears and runs until it is removed.
-- Glow lights up nearby blocks with the brightness of the current frame. It is a client-side visual effect.
 - Audio follows the distance falloff and a global gain; every wall with a soundtrack within the audio distance is audible.
 - Walls are stored in the world per dimension and synced to every player who has the mod. Structure blocks copy the wall together with the frame.
 
@@ -60,7 +59,7 @@ Everything is in one screen, grouped by what it affects:
 
 - **Media** — the shared library, import, download, folder, and how the next clip is chosen.
 - **Loading screen** — max resolution, volume, mute vanilla music, idle fade.
-- **World walls** — the selected wall, its clip and volume, glow, plus rendering and audio defaults.
+- **World walls** — the selected wall, its clip and volume, plus rendering and audio defaults.
 - **General** — theme, shimmer, FFmpeg and yt-dlp status, debug timing, reset.
 
 Settings save as you change them, with an Undo button in the bottom bar. No Apply button and no save prompt.
@@ -106,7 +105,6 @@ Frames are decoded by FFmpeg on the CPU and converted to a texture on the GPU. 1
 - **Shader packs.** Walls are drawn through a normal translucent entity layer, so shader packs composite them like other translucent blocks.
 - **Embeddium.** Hidden faces behind a wall are also culled through Embeddium when it is installed.
 - **Duplicationless (optional).** When it is installed, breaking a block in a wall's frame removes the wall immediately. Without it, the server notices on its next border check — a couple of seconds later for a loaded area.
-- **Light mods.** Glow adds its brightness inside the block light engine rather than taking over `BlockState#getLightEmission`, so it keeps working next to mods that change block lighting. It is still a client-side visual effect.
 - **Structure blocks.** Saving a structure that contains a wall saves the wall too; placing the structure recreates it, clip name included.
 - **Server owners.** Wall building and editing are open to players by default; only the commands need permission level 2. You can restrict which blocks count as a frame, the builder item, the maximum side and area, and the edit distance in `config/narutoloading-server.properties`.
 

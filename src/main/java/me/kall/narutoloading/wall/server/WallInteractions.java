@@ -26,7 +26,7 @@ public final class WallInteractions {
             Wall wall = WallStorage.get(player.serverLevel()).get(pos.asLong());
             if (wall == null) return false;
 
-            NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenWallConfigMessage(wall.toTag()));
+            NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenWallConfigMessage());
             return true;
         }
 

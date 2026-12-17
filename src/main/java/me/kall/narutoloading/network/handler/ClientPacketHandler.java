@@ -55,12 +55,10 @@ public final class ClientPacketHandler {
         NarutoScreen.remoteChanged();
     }
 
-    public static void openConfig(@Nullable CompoundTag tag) {
+    public static void openConfig() {
         Minecraft minecraft = Minecraft.getInstance();
-        ClientLevel level = minecraft.level;
-        if (level == null || tag == null) return;
+        if (minecraft.level == null) return;
 
-        Wall wall = Wall.fromTag(tag, level.dimension().location());
-        minecraft.setScreen(NarutoScreen.createForWall(minecraft.screen, wall));
+        minecraft.setScreen(NarutoScreen.create(minecraft.screen, null, NarutoScreen.PAGE_WALLS));
     }
 }

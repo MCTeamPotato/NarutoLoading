@@ -13,17 +13,13 @@ public final class Wall {
     private final WallSettings settings;
 
     public Wall(@NotNull BlockPos bottomCorner1, @NotNull BlockPos bottomCorner2, @NotNull BlockPos topCorner1, @NotNull BlockPos topCorner2, @NotNull ResourceLocation dimension, @NotNull String media) {
-        this(bottomCorner1, bottomCorner2, topCorner1, topCorner2, dimension, media, 1.0F, false);
+        this(bottomCorner1, bottomCorner2, topCorner1, topCorner2, dimension, media, 1.0F);
     }
 
     public Wall(@NotNull BlockPos bottomCorner1, @NotNull BlockPos bottomCorner2, @NotNull BlockPos topCorner1, @NotNull BlockPos topCorner2, @NotNull ResourceLocation dimension, @NotNull String media, float volume) {
-        this(bottomCorner1, bottomCorner2, topCorner1, topCorner2, dimension, media, volume, false);
-    }
-
-    public Wall(@NotNull BlockPos bottomCorner1, @NotNull BlockPos bottomCorner2, @NotNull BlockPos topCorner1, @NotNull BlockPos topCorner2, @NotNull ResourceLocation dimension, @NotNull String media, float volume, boolean light) {
         this.identity = WallIdentity.of(bottomCorner1, bottomCorner2, topCorner1, topCorner2, dimension);
         this.shape = new WallShape(this.identity.leftBottom(), this.identity.leftTop(), this.identity.rightBottom(), this.identity.rightTop());
-        this.settings = new WallSettings(media, volume, light);
+        this.settings = new WallSettings(media, volume);
     }
 
     public @NotNull WallIdentity identity() {
@@ -68,10 +64,6 @@ public final class Wall {
 
     public float volume() {
         return this.settings.volume();
-    }
-
-    public boolean light() {
-        return this.settings.light();
     }
 
     @Contract(" -> new")

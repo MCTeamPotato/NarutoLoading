@@ -14,7 +14,6 @@ import me.kall.narutoloading.playback.render.Loading;
 import me.kall.narutoloading.playback.render.YuvTextures;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.client.cull.SurfaceTracker;
-import me.kall.narutoloading.wall.client.light.WallLights;
 import me.kall.narutoloading.wall.geometry.WallGeometry;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -99,14 +98,6 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
 
         this.planes.upload(frame);
         this.convert();
-        WallLights.sample(this.wall, width, height, frame);
-    }
-
-    @Override
-    public void updateLight(int width, int height, @Nullable ByteBuffer frame) {
-        if (frame == null) return;
-
-        WallLights.sample(this.wall, width, height, frame);
     }
 
     @Override

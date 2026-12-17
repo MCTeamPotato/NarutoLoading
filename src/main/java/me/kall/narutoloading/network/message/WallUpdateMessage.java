@@ -14,36 +14,32 @@ public final class WallUpdateMessage {
     private final long[] corners;
     private final String media;
     private final float volume;
-    private final boolean light;
 
     public WallUpdateMessage(@NotNull Wall wall) {
         this.corners = wall.toLongArray();
         this.media = wall.media();
         this.volume = wall.volume();
-        this.light = wall.light();
     }
 
-    private WallUpdateMessage(long[] corners, String media, float volume, boolean light) {
+    private WallUpdateMessage(long[] corners, String media, float volume) {
         this.corners = corners;
         this.media = media;
         this.volume = volume;
-        this.light = light;
     }
 
     public void encode(@NotNull FriendlyByteBuf buffer) {
         buffer.writeLongArray(this.corners);
         buffer.writeUtf(this.media, MEDIA_LIMIT);
         buffer.writeFloat(this.volume);
-        buffer.writeBoolean(this.light);
     }
 
     public static @NotNull WallUpdateMessage decode(@NotNull FriendlyByteBuf buffer) {
-        return new WallUpdateMessage(buffer.readLongArray(), buffer.readUtf(MEDIA_LIMIT), buffer.readFloat(), buffer.readBoolean());
+        return new WallUpdateMessage(buffer.readLongArray(), buffer.readUtf(MEDIA_LIMIT), buffer.readFloat());
     }
 
     public static void handle(WallUpdateMessage message, @NotNull Supplier<NetworkEvent.Context> supplier) {
         NetworkEvent.Context context = supplier.get();
-        context.enqueueWork(() -> ServerPacketHandler.update(context.getSender(), message.corners, message.media, message.volume, message.light));
+        context.enqueueWork(() -> ServerPacketHandler.update(context.getSender(), message.corners, message.media, message.volume));
         context.setPacketHandled(true);
     }
 }

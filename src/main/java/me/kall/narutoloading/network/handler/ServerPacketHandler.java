@@ -23,7 +23,7 @@ public final class ServerPacketHandler {
 
     private ServerPacketHandler() {}
 
-    public static void update(@Nullable ServerPlayer player, long @NotNull [] corners, @NotNull String media, float volume, boolean light) {
+    public static void update(@Nullable ServerPlayer player, long @NotNull [] corners, @NotNull String media, float volume) {
         if (player == null) return;
 
         ServerLevel level = player.serverLevel();
@@ -47,7 +47,6 @@ public final class ServerPacketHandler {
 
         wall.settings().media(media);
         wall.settings().volume(Mth.clamp(volume, 0.0F, 2.0F));
-        wall.settings().light(light);
         storage.update(wall);
 
         NarutoNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), new WallPutMessage(wall.toTag()));

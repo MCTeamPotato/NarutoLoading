@@ -30,7 +30,6 @@ public final class NarutoSettings {
     public static final Setting<Integer> WORLD_MAX_WIDTH = Setting.integer(NarutoConfig.WORLD_MAX_WIDTH, 1280, true);
     public static final Setting<Integer> WORLD_MAX_HEIGHT = Setting.integer(NarutoConfig.WORLD_MAX_HEIGHT, 720, true);
     public static final Setting<Boolean> WORLD_CULL_FACES = Setting.bool(NarutoConfig.WORLD_CULL_FACES, true, false);
-    public static final Setting<Boolean> WORLD_LIGHT_ENABLED = Setting.bool(NarutoConfig.WORLD_LIGHT_ENABLED, true, false);
     public static final Setting<Boolean> WORLD_AUDIO_ENABLED = Setting.bool(NarutoConfig.WORLD_AUDIO_ENABLED, true, false);
     public static final Setting<Float> WORLD_VOLUME = Setting.single(NarutoConfig.WORLD_VOLUME, 1.0F, false);
     public static final Setting<Integer> WORLD_AUDIO_MAX_DISTANCE = Setting.integer(NarutoConfig.WORLD_AUDIO_MAX_DISTANCE, 32, false);
@@ -60,7 +59,6 @@ public final class NarutoSettings {
             WORLD_MAX_WIDTH,
             WORLD_MAX_HEIGHT,
             WORLD_CULL_FACES,
-            WORLD_LIGHT_ENABLED,
             WORLD_AUDIO_ENABLED,
             WORLD_VOLUME,
             WORLD_AUDIO_MAX_DISTANCE

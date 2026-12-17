@@ -15,7 +15,6 @@ import me.kall.narutoloading.core.util.GamePaths;
 import me.kall.narutoloading.client.ClientUiControl;
 import me.kall.narutoloading.client.fade.FadeCenter;
 import me.kall.narutoloading.playback.produce.audio.AudioProducer;
-import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoui.mui.background.MuiBackground;
 import me.kall.narutoui.mui.factory.MuiWidgetFactory;
 import me.kall.narutoui.mui.layout.MuiControls;
@@ -46,6 +45,9 @@ import java.util.Objects;
 import java.util.Set;
 
 public final class NarutoScreen {
+    public static final String PAGE_MEDIA = "narutoloading.nav.media";
+    public static final String PAGE_WALLS = "narutoloading.nav.walls";
+
     private static final long STATUS_MILLIS = 4500L;
     private static final long SAVE_DELAY_MILLIS = 400L;
     private static final long PLAYBACK_DELAY_MILLIS = 700L;
@@ -59,7 +61,7 @@ public final class NarutoScreen {
     private final LoadingPage loadingPage;
     private final WallsPage wallsPage;
     private final GeneralPage generalPage;
-    private final @Nullable WallEditorPage wallEditorPage;
+    private final @Nullable String initialPage;
     private final NarutoSettingsState state = NarutoSettingsState.load();
     private final MuiShimmerProfile shimmerProfile = MuiShimmerProfile.create(new ScreenShimmerConfig());
 
@@ -83,14 +85,14 @@ public final class NarutoScreen {
     private boolean bulk;
     private boolean destroyed;
 
-    private NarutoScreen(@Nullable String link, @Nullable Wall wall, @NotNull NarutoContext context) {
+    private NarutoScreen(@Nullable String link, @Nullable String initialPage, @NotNull NarutoContext context) {
         this.context = context;
+        this.initialPage = initialPage;
         this.downloadFocus = link != null && !link.isBlank();
         this.mediaPage = new MediaPage(this, context, link);
         this.loadingPage = new LoadingPage(this);
         this.wallsPage = new WallsPage(this, context);
         this.generalPage = new GeneralPage(this, context);
-        this.wallEditorPage = wall == null ? null : new WallEditorPage(this, wall);
         context.media().refresh();
     }
 
@@ -99,16 +101,15 @@ public final class NarutoScreen {
     }
 
     public static @NotNull Screen create(@Nullable Screen parent) {
-        return create(parent, null);
+        return create(parent, null, null);
     }
 
     public static @NotNull Screen create(@Nullable Screen parent, @Nullable String link) {
-        return new NarutoScreen(link, null, NarutoContext.get()).build(parent);
+        return create(parent, link, null);
     }
 
-    public static @NotNull Screen createForWall(@Nullable Screen parent, @Nullable Wall wall) {
-        if (wall == null) return create(parent);
-        return new NarutoScreen(null, wall, NarutoContext.get()).build(parent);
+    public static @NotNull Screen create(@Nullable Screen parent, @Nullable String link, @Nullable String initialPage) {
+        return new NarutoScreen(link, initialPage, NarutoContext.get()).build(parent);
     }
 
     private @NotNull Screen build(@Nullable Screen parent) {
@@ -133,18 +134,11 @@ public final class NarutoScreen {
                 })
                 .onDestroyed(fragment -> this.onDestroyed());
 
-        WallEditorPage editor = this.wallEditorPage;
-
-        if (editor != null) {
-            builder.singlePage()
-                    .page("narutoloading.nav.wall", editor.title(), editor.subtitle(), editor::build);
-        } else {
-            builder.initialPage("narutoloading.nav.media")
-                    .page("narutoloading.nav.media", "narutoloading.media.title", "narutoloading.media.subtitle", this.mediaPage::build)
-                    .page("narutoloading.nav.loading", "narutoloading.loading.title", "narutoloading.loading.subtitle", this.loadingPage::build)
-                    .page("narutoloading.nav.walls", "narutoloading.walls.title", "narutoloading.walls.subtitle", this.wallsPage::build)
-                    .page("narutoloading.nav.general", "narutoloading.general.title", "narutoloading.general.subtitle", this.generalPage::build);
-        }
+        builder.initialPage(this.initialPage == null ? PAGE_MEDIA : this.initialPage)
+                .page(PAGE_MEDIA, "narutoloading.media.title", "narutoloading.media.subtitle", this.mediaPage::build)
+                .page("narutoloading.nav.loading", "narutoloading.loading.title", "narutoloading.loading.subtitle", this.loadingPage::build)
+                .page(PAGE_WALLS, "narutoloading.walls.title", "narutoloading.walls.subtitle", this.wallsPage::build)
+                .page("narutoloading.nav.general", "narutoloading.general.title", "narutoloading.general.subtitle", this.generalPage::build);
 
         return builder.create(parent);
     }
@@ -429,8 +423,6 @@ public final class NarutoScreen {
         this.flush();
         this.mediaPage.destroy();
         this.wallsPage.destroy();
-        WallEditorPage editor = this.wallEditorPage;
-        if (editor != null) editor.destroy();
 
         this.host = null;
         if (OPEN == this) OPEN = null;
