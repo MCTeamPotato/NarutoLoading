@@ -1,7 +1,6 @@
 package me.kall.narutoloading.mixin;
 
 import com.llamalad7.mixinextras.MixinExtrasBootstrap;
-import me.kall.narutoloading.bootstrap.Integration;
 import org.jetbrains.annotations.NotNull;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -18,8 +17,6 @@ public class NarutoMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, @NotNull String mixinClassName) {
-        if (mixinClassName.endsWith(".MixinEmbeddiumBlockOcclusionCache")) return Integration.EMBEDDIUM_PIPELINE;
-        if (mixinClassName.endsWith(".MixinSodiumBlockOcclusionCache")) return Integration.SODIUM_PIPELINE;
         return true;
     }
 

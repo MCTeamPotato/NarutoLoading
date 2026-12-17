@@ -29,15 +29,11 @@ public final class NarutoSettings {
     public static final Setting<Integer> FADE_IN_STEP = Setting.integer(NarutoConfig.FADE_IN_STEP, 5, false);
     public static final Setting<Integer> WORLD_MAX_WIDTH = Setting.integer(NarutoConfig.WORLD_MAX_WIDTH, 1280, true);
     public static final Setting<Integer> WORLD_MAX_HEIGHT = Setting.integer(NarutoConfig.WORLD_MAX_HEIGHT, 720, true);
-    public static final Setting<Integer> WORLD_ACTIVE_DISTANCE = Setting.integer(NarutoConfig.WORLD_ACTIVE_DISTANCE, 48, false);
-    public static final Setting<Integer> WORLD_MAX_ACTIVE = Setting.integer(NarutoConfig.WORLD_MAX_ACTIVE, 4, false);
-    public static final Setting<Boolean> WORLD_CULL_INVISIBLE = Setting.bool(NarutoConfig.WORLD_CULL_INVISIBLE, true, false);
     public static final Setting<Boolean> WORLD_CULL_FACES = Setting.bool(NarutoConfig.WORLD_CULL_FACES, true, false);
     public static final Setting<Boolean> WORLD_LIGHT_ENABLED = Setting.bool(NarutoConfig.WORLD_LIGHT_ENABLED, true, false);
     public static final Setting<Boolean> WORLD_AUDIO_ENABLED = Setting.bool(NarutoConfig.WORLD_AUDIO_ENABLED, true, false);
     public static final Setting<Float> WORLD_VOLUME = Setting.single(NarutoConfig.WORLD_VOLUME, 1.0F, false);
     public static final Setting<Integer> WORLD_AUDIO_MAX_DISTANCE = Setting.integer(NarutoConfig.WORLD_AUDIO_MAX_DISTANCE, 32, false);
-    public static final Setting<Integer> WORLD_MAX_AUDIO = Setting.integer(NarutoConfig.WORLD_MAX_AUDIO, 2, false);
 
     public static final List<Setting<?>> ALL = List.of(
             MAX_VIDEO_WIDTH,
@@ -63,15 +59,11 @@ public final class NarutoSettings {
             FADE_IN_STEP,
             WORLD_MAX_WIDTH,
             WORLD_MAX_HEIGHT,
-            WORLD_ACTIVE_DISTANCE,
-            WORLD_MAX_ACTIVE,
-            WORLD_CULL_INVISIBLE,
             WORLD_CULL_FACES,
             WORLD_LIGHT_ENABLED,
             WORLD_AUDIO_ENABLED,
             WORLD_VOLUME,
-            WORLD_AUDIO_MAX_DISTANCE,
-            WORLD_MAX_AUDIO
+            WORLD_AUDIO_MAX_DISTANCE
     );
 
     private NarutoSettings() {}

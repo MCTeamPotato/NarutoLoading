@@ -9,7 +9,6 @@ import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.client.light.WallLights;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -23,9 +22,6 @@ public final class WallManager {
     private static final int SCHEDULE_TICKS = 5;
     private static final int MAX_START_PER_TICK = 1;
     private static final int MAX_DESTROY_PER_TICK = 2;
-    private static final long VISIBLE_MEMORY_NANOS = 4_000_000_000L;
-    private static final long AUDIO_HOLD_NANOS = 1_000_000_000L;
-    private static final double ACTIVE_HYSTERESIS = 1.25D;
     private static final double NANO_TO_SEC = 1_000_000_000D;
 
     private static final Map<ResourceLocation, Map<Wall, WallTV<?>>> DATA = new LinkedHashMap<>();
@@ -142,10 +138,6 @@ public final class WallManager {
         }
     }
 
-    public static void observe(@NotNull WallTV<?> tv, @NotNull Frustum frustum) {
-        if (frustum.isVisible(tv.wall.shape().bounds())) tv.lastVisibleNanos = System.nanoTime();
-    }
-
     public static void rebuildActive() {
         for (WallTV<?> tv : list()) {
             if (!tv.isActive()) continue;
@@ -186,65 +178,30 @@ public final class WallManager {
         ResourceLocation dimension = level.dimension().location();
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
 
-        int activeDistance = Math.max(1, NarutoConfig.worldActiveDistance());
-        int maxActive = Math.max(1, NarutoConfig.worldMaxActive());
-        boolean cullInvisible = NarutoConfig.worldCullInvisible();
-        long now = System.nanoTime();
-
         List<Candidate> candidates = new ArrayList<>();
 
         for (WallTV<?> tv : walls) {
             if (!tv.wall.dimension().equals(dimension)) continue;
 
             double distance = Math.sqrt(tv.wall.shape().bounds().distanceToSqr(camera));
-            double limit = tv.isActive() ? activeDistance * ACTIVE_HYSTERESIS : activeDistance;
-            if (distance > limit) continue;
-            if (cullInvisible && now - tv.lastVisibleNanos > VISIBLE_MEMORY_NANOS) continue;
-
             candidates.add(new Candidate(tv, distance));
         }
 
         candidates.sort(Comparator.comparingDouble(candidate -> candidate.distance));
 
-        for (int index = 0; index < candidates.size() && index < maxActive; index++) {
-            WallTV<?> tv = candidates.get(index).tv;
-
-            TARGET.add(tv.wall);
-            if (!tv.isActive()) PENDING.add(tv.wall);
+        for (Candidate candidate : candidates) {
+            TARGET.add(candidate.tv.wall);
+            if (!candidate.tv.isActive()) PENDING.add(candidate.tv.wall);
         }
 
         boolean audioEnabled = NarutoConfig.worldAudioEnabled();
         int audioDistance = Math.max(1, NarutoConfig.worldAudioMaxDistance());
-        int maxAudio = Math.max(1, NarutoConfig.worldMaxAudio());
 
-        Set<Wall> audible = new HashSet<>();
+        for (Candidate candidate : candidates) {
+            boolean desired = audioEnabled && candidate.distance <= audioDistance;
+            if (candidate.tv.audioSelected == desired) continue;
 
-        if (audioEnabled) {
-            for (Candidate candidate : candidates) {
-                if (audible.size() >= maxAudio) break;
-                if (!candidate.tv.isActive() || candidate.distance > audioDistance) continue;
-                if (now - candidate.tv.audioChangedNanos >= AUDIO_HOLD_NANOS) continue;
-                if (candidate.tv.audioSelected) audible.add(candidate.tv.wall);
-            }
-
-            for (Candidate candidate : candidates) {
-                if (audible.size() >= maxAudio) break;
-                if (!candidate.tv.isActive() || candidate.distance > audioDistance) continue;
-                if (audible.contains(candidate.tv.wall)) continue;
-                if (now - candidate.tv.audioChangedNanos < AUDIO_HOLD_NANOS) continue;
-
-                audible.add(candidate.tv.wall);
-            }
-        }
-
-        for (WallTV<?> tv : walls) {
-            if (!tv.isActive() || !tv.wall.dimension().equals(dimension)) continue;
-
-            boolean desired = audible.contains(tv.wall);
-            if (tv.audioSelected == desired) continue;
-
-            tv.audioSelected = desired;
-            tv.audioChangedNanos = now;
+            candidate.tv.audioSelected = desired;
         }
     }
 
@@ -266,6 +223,11 @@ public final class WallManager {
 
             audio.volume(gain(tv.wall, Math.sqrt(tv.wall.shape().bounds().distanceToSqr(camera))));
         }
+    }
+
+    static float currentGain(@NotNull Wall wall) {
+        Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        return gain(wall, Math.sqrt(wall.shape().bounds().distanceToSqr(camera)));
     }
 
     private static float gain(@NotNull Wall wall, double distance) {
@@ -319,8 +281,6 @@ public final class WallManager {
         boolean restart = tv.restartOnActivate;
 
         tv.restartOnActivate = false;
-        tv.audioSelected = false;
-        tv.audioChangedNanos = 0L;
         tv.state = WallTV.State.ACTIVE;
         tv.setup(restart ? 0D : seekFor(tv.wall));
     }
@@ -328,7 +288,6 @@ public final class WallManager {
     private static void deactivate(@NotNull WallTV<?> tv) {
         WallLights.release(tv.wall);
         tv.audioSelected = false;
-        tv.audioChangedNanos = 0L;
         tv.state = WallTV.State.DORMANT;
         tv.shutdown(true);
     }

@@ -6,7 +6,7 @@ plugins {
     id "com.gradleup.shadow" version "8.3.9"
     id 'net.darkhax.curseforgegradle' version '1.1.+'
 }
-//D:\ModDev\NarutoLoading
+
 boolean isNeo = loom.platform.get().displayName() == "NeoForge"
 boolean hasMixin = file("src/main/resources/${archives_name}.mixins.json").exists()
 boolean hasAccessTransformer = file("src/main/resources/META-INF/accesstransformer.cfg").exists()

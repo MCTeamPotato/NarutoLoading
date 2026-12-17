@@ -25,9 +25,9 @@ Despite the name, nothing here is Naruto-specific. Any video works.
 - Sneak and right-click a finished wall with an empty hand to open its own editor: choose the clip, set its volume (0–200%), enable glow, restart it, clear the blocks inside (they are destroyed and drop as items), or delete the wall. Changes are sent to the server as you make them — there is no Save button.
 - A wall can pin one clip or follow whatever the media library picked last.
 - The picture fills the frame, so match the frame's proportions to the video if you do not want it stretched.
-- Walls decode only when they are close and in view (48 blocks and 4 walls at once by default), pause when you look away, and resume as if they never stopped.
+- Every wall in the current dimension plays continuously; decoding starts when the wall appears and runs until it is removed.
 - Glow lights up nearby blocks with the brightness of the current frame. It is a client-side visual effect.
-- Audio is limited to the nearest walls: distance falloff, a global gain, and only the closest 2 walls audible by default.
+- Audio follows the distance falloff and a global gain; every wall with a soundtrack within the audio distance is audible.
 - Walls are stored in the world per dimension and synced to every player who has the mod. Structure blocks copy the wall together with the frame.
 
 ---
@@ -60,7 +60,7 @@ Everything is in one screen, grouped by what it affects:
 
 - **Media** — the shared library, import, download, folder, and how the next clip is chosen.
 - **Loading screen** — max resolution, volume, mute vanilla music, idle fade.
-- **World walls** — the selected wall, its clip and volume, glow, plus rendering, performance and audio defaults.
+- **World walls** — the selected wall, its clip and volume, glow, plus rendering and audio defaults.
 - **General** — theme, shimmer, FFmpeg and yt-dlp status, debug timing, reset.
 
 Settings save as you change them, with an Undo button in the bottom bar. No Apply button and no save prompt.
@@ -94,8 +94,8 @@ Server commands need permission level 2. The client-side `/narutoloading wall de
 Frames are decoded by FFmpeg on the CPU and converted to a texture on the GPU. 1080p is cheap; 4K costs real CPU time, especially at 60 fps.
 
 - The loading screen defaults to **1920×1080**; the settings screen allows up to **3840×2160**. Larger sources are scaled down, keeping the aspect ratio.
-- Walls default to **1280×720**, up to **3840×2160** in the settings screen. Each active wall decodes its own stream, so resolution matters more when several are in view.
-- If the game stutters, lower the resolution first, then “Walls decoding at once”, then the sleep distance.
+- Walls default to **1280×720**, up to **3840×2160** in the settings screen. Each wall decodes its own stream, so resolution matters more when several walls share the dimension.
+- If the game stutters, lower the wall resolution first.
 
 ---
 
@@ -136,7 +136,7 @@ A: That part needs the `-javaagent` JVM argument from the Quick start. Everythin
 
 **Q: Walls are choppy.**
 
-A: Lower the wall resolution, reduce “Walls decoding at once”, or shorten the sleep distance. A 4K60 clip is much heavier than 720p30.
+A: Lower the wall resolution. A 4K60 clip is much heavier than 720p30, and every wall decodes its own stream.
 
 ---
 

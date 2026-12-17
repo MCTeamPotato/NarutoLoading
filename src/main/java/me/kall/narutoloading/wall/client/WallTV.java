@@ -27,11 +27,9 @@ public abstract class WallTV<T> extends AbstractTV<T> {
     protected final MediaRepository media;
 
     State state = State.DORMANT;
-    long lastVisibleNanos;
 
     boolean restartOnActivate;
     boolean audioSelected;
-    long audioChangedNanos;
 
     protected WallTV(@NotNull FrameRenderer<T> renderer, @NotNull Wall wall, @NotNull MediaRepository media) {
         super(renderer);
@@ -64,6 +62,11 @@ public abstract class WallTV<T> extends AbstractTV<T> {
 
         MediaRepository.Media media = this.wall.media().isBlank() ? this.media.current() : this.media.find(this.wall.media());
         return media == null ? null : media.audio();
+    }
+
+    @Override
+    protected float initialAudioVolume() {
+        return WallManager.currentGain(this.wall);
     }
 
     @Override

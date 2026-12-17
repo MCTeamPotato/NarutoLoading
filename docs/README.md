@@ -9,7 +9,6 @@
 | --- | --- | --- |
 | [DESIGN-REVIEW.md](DESIGN-REVIEW.md) | 现状审阅：模块划分、五条关键运行路径、设计强项、结构性风险与能力边界 | 接手/维护代码前先读 |
 | [ROADMAP.md](ROADMAP.md) | 未来演进：分阶段路线、每阶段设计要点、兼容与回滚策略、验收标准、ADR 简表 | 规划版本、决定下一步做什么 |
-| [PERFORMANCE-REDESIGN.md](PERFORMANCE-REDESIGN.md) | 世界墙性能选项重设计：解码/呈现/音频三条生命周期、槽位与重要性调度、淡入淡出、配置迁移 | 改性能相关逻辑前先读 |
 
 ## 一页摘要
 

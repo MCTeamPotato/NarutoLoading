@@ -33,25 +33,21 @@ public class NarutoConfig {
     public static final String FADE_IN_STEP = "fadeInStep";
     public static final String WORLD_MAX_WIDTH = "worldMaxWidth";
     public static final String WORLD_MAX_HEIGHT = "worldMaxHeight";
-    public static final String WORLD_ACTIVE_DISTANCE = "worldActiveDistance";
-    public static final String WORLD_MAX_ACTIVE = "worldMaxActive";
-    public static final String WORLD_CULL_INVISIBLE = "worldCullInvisible";
     public static final String WORLD_CULL_FACES = "worldCullFaces";
     public static final String WORLD_LIGHT_ENABLED = "worldLightEnabled";
     public static final String WORLD_AUDIO_ENABLED = "worldAudioEnabled";
     public static final String WORLD_VOLUME = "worldVolume";
     public static final String WORLD_AUDIO_MAX_DISTANCE = "worldAudioMaxDistance";
-    public static final String WORLD_MAX_AUDIO = "worldMaxAudio";
 
     private static final Config CONFIG = create();
 
     private static @NotNull Config create() {
         try {
             Config config = defaults(Config.builder().file("config/narutoloading.properties")).autoCreate(true).build();
-            return retire(config, "bufferSeconds", "worldBufferSeconds");
+            return retire(config, "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldMaxAudio");
         } catch (Throwable throwable) {
             System.err.println("[NarutoLoading] Exception loading the config file, falling back to in-memory defaults: " + throwable.getMessage());
-            return retire(defaults(Config.builder()).build(), "bufferSeconds", "worldBufferSeconds");
+            return retire(defaults(Config.builder()).build(), "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldMaxAudio");
         }
     }
 
@@ -163,18 +159,6 @@ public class NarutoConfig {
         return NarutoSettings.WORLD_MAX_HEIGHT.read(CONFIG);
     }
 
-    public static int worldActiveDistance() {
-        return NarutoSettings.WORLD_ACTIVE_DISTANCE.read(CONFIG);
-    }
-
-    public static int worldMaxActive() {
-        return NarutoSettings.WORLD_MAX_ACTIVE.read(CONFIG);
-    }
-
-    public static boolean worldCullInvisible() {
-        return NarutoSettings.WORLD_CULL_INVISIBLE.read(CONFIG);
-    }
-
     public static boolean cullFaces() {
         return NarutoSettings.WORLD_CULL_FACES.read(CONFIG);
     }
@@ -193,10 +177,6 @@ public class NarutoConfig {
 
     public static int worldAudioMaxDistance() {
         return NarutoSettings.WORLD_AUDIO_MAX_DISTANCE.read(CONFIG);
-    }
-
-    public static int worldMaxAudio() {
-        return NarutoSettings.WORLD_MAX_AUDIO.read(CONFIG);
     }
 
     public static @NotNull Map<Setting<?>, Object> snapshot() {

@@ -1,5 +1,6 @@
 package me.kall.narutoloading.playback;
 
+import me.kall.narutoloading.config.NarutoConfig;
 import me.kall.narutoloading.media.ffmpeg.data.AudioArgs;
 import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
 import me.kall.narutoloading.playback.render.FrameRenderer;
@@ -48,6 +49,10 @@ public abstract class AbstractTV<T> {
     public abstract @Nullable AbstractFrameProducer<T> createVideo(@Nullable VideoArgs videoArgs);
     public abstract @Nullable AudioProducer createAudio(@Nullable AudioArgs audioArgs);
 
+    protected float initialAudioVolume() {
+        return NarutoConfig.volume();
+    }
+
     protected @Nullable TimeLine newTimeLine(@Nullable VideoArgs videoArgs, @Nullable AudioArgs audioArgs, double seekTo) {
         if (videoArgs == null && audioArgs == null) return null;
 
@@ -63,7 +68,10 @@ public abstract class AbstractTV<T> {
 
     private void resumeAudio(double at) {
         AudioProducer audio = this.audio.get();
-        if (audio != null) audio.setup(at);
+        if (audio == null) return;
+
+        audio.volume(this.initialAudioVolume());
+        audio.setup(at);
     }
 
     private @Nullable AbstractFrameProducer<T> buildVideo(@Nullable VideoArgs videoArgs) {
@@ -110,6 +118,7 @@ public abstract class AbstractTV<T> {
         if (audio == null) return;
 
         this.audio.set(audio);
+        audio.volume(this.initialAudioVolume());
         audio.setup(timeLine.positionSec());
 
         if (audio.off.get()) {
@@ -164,7 +173,11 @@ public abstract class AbstractTV<T> {
         boolean warmVideo = newVideo != null && !newVideo.off.get();
 
         if (newVideo != null && !warmVideo) newVideo.setup(seekTo);
-        if (newAudio != null && newAudio.off.get()) newAudio.setup(seekTo);
+
+        if (newAudio != null && newAudio.off.get()) {
+            newAudio.volume(this.initialAudioVolume());
+            newAudio.setup(seekTo);
+        }
 
         if (newVideo != null && newVideo.off.get()) {
             newVideo.shutdown();

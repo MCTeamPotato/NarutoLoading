@@ -7,7 +7,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 
@@ -16,7 +15,7 @@ import java.util.List;
 public final class WallRenderer {
     private WallRenderer() {}
 
-    public static void render(@NotNull PoseStack poseStack, @NotNull Camera camera, @NotNull Frustum frustum) {
+    public static void render(@NotNull PoseStack poseStack, @NotNull Camera camera) {
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
         if (level == null) return;
@@ -28,7 +27,6 @@ public final class WallRenderer {
         MultiBufferSource.BufferSource bufferSource = minecraft.renderBuffers().bufferSource();
 
         for (WallTV<?> tv : walls) {
-            WallManager.observe(tv, frustum);
             if (!tv.isActive()) continue;
 
             poseStack.pushPose();

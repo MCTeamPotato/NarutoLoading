@@ -33,7 +33,7 @@ import java.util.Locale;
 
 /**
  * In-world video walls (WallTV): one wall selected from the crosshair or the list, plus the global
- * rendering, performance and audio defaults. Loading-screen settings are deliberately absent.
+ * rendering and audio defaults. Loading-screen settings are deliberately absent.
  */
 final class WallsPage implements SettingsPageBuilder {
     private final NarutoScreen screen;
@@ -118,18 +118,11 @@ final class WallsPage implements SettingsPageBuilder {
                         .toggle("narutoloading.walls.cullFaces", "narutoloading.walls.cullFaces.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_CULL_FACES), value -> this.screen.set(NarutoSettings.WORLD_CULL_FACES, value))
                         .toggle("narutoloading.walls.lightEnabled", "narutoloading.walls.lightEnabled.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_LIGHT_ENABLED), value -> this.screen.set(NarutoSettings.WORLD_LIGHT_ENABLED, value)));
 
-        page.collapsibleCard("narutoloading.walls.performance", "narutoloading.walls.section.performance", "narutoloading.walls.performance.summary", false, null, section -> section
-                        .number("narutoloading.walls.distance", "narutoloading.walls.distance.desc", 4, 256, () -> this.screen.settings().get(NarutoSettings.WORLD_ACTIVE_DISTANCE), value -> this.screen.set(NarutoSettings.WORLD_ACTIVE_DISTANCE, value))
-                        .number("narutoloading.walls.maxActive", "narutoloading.walls.maxActive.desc", 1, 32, () -> this.screen.settings().get(NarutoSettings.WORLD_MAX_ACTIVE), value -> this.screen.set(NarutoSettings.WORLD_MAX_ACTIVE, value))
-                        .toggle("narutoloading.walls.cull", "narutoloading.walls.cull.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_CULL_INVISIBLE), value -> this.screen.set(NarutoSettings.WORLD_CULL_INVISIBLE, value)));
-
         page.collapsibleCard("narutoloading.walls.audio", "narutoloading.walls.section.audio", "narutoloading.walls.audio.summary", false, null, section -> section
                         .toggle("narutoloading.walls.audioEnabled", "narutoloading.walls.audioEnabled.desc", () -> this.screen.settings().get(NarutoSettings.WORLD_AUDIO_ENABLED), value -> this.screen.set(NarutoSettings.WORLD_AUDIO_ENABLED, value))
                         .slider("narutoloading.walls.audioVolume", "narutoloading.walls.audioVolume.desc", 0.0D, 2.0D, 0.05D, () -> (double) this.screen.settings().get(NarutoSettings.WORLD_VOLUME), value -> this.screen.set(NarutoSettings.WORLD_VOLUME, (float) value), value -> String.format(Locale.ROOT, "%.2f", value))
                         .enabledWhen(() -> this.screen.settings().get(NarutoSettings.WORLD_AUDIO_ENABLED))
                         .number("narutoloading.walls.audioDistance", "narutoloading.walls.audioDistance.desc", 4, 128, () -> this.screen.settings().get(NarutoSettings.WORLD_AUDIO_MAX_DISTANCE), value -> this.screen.set(NarutoSettings.WORLD_AUDIO_MAX_DISTANCE, value))
-                        .enabledWhen(() -> this.screen.settings().get(NarutoSettings.WORLD_AUDIO_ENABLED))
-                        .number("narutoloading.walls.maxAudio", "narutoloading.walls.maxAudio.desc", 1, 8, () -> this.screen.settings().get(NarutoSettings.WORLD_MAX_AUDIO), value -> this.screen.set(NarutoSettings.WORLD_MAX_AUDIO, value))
                         .enabledWhen(() -> this.screen.settings().get(NarutoSettings.WORLD_AUDIO_ENABLED)));
 
         if (this.dirty) this.markDirty();

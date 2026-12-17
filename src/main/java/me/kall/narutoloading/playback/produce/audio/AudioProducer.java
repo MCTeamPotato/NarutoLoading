@@ -110,6 +110,8 @@ public final class AudioProducer extends AbstractProducer {
             this.notifyWarmListener();
 
             this.ready.set(true);
+            AL11.alSourcef(source, AL11.AL_GAIN, this.volume());
+            this.volumeChanged.set(false);
             AL11.alSourcePlay(source);
 
             boolean ended = false;

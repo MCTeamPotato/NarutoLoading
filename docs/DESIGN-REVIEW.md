@@ -116,7 +116,7 @@ WallTV.setup（激活时）
   └─ WallBufferRenderer：YuvTextures + DynamicTexture + 自有 framebuffer
 
 WallManager（客户端 tick）
-  ├─ 每 5 tick evaluate：按维度/距离/可见性/上限选出 TARGET
+  ├─ 每 5 tick evaluate：当前维度的所有墙进入 TARGET
   ├─ 每 tick 最多激活 1 面、停用 2 面（防抖与摊平开销）
   ├─ 音频按距离和最近 N 面选择，带 1 秒保持窗口
   └─ 新激活墙按全局时钟取模对齐播放位置（同一部片在不同墙上大致同步）
@@ -125,7 +125,7 @@ WallRenderer（AFTER_ENTITIES）
   └─ 每面激活墙：tv.tick() → 取帧/上传/绘制
 ```
 
-- 激活距离默认 48 格、最多 4 面、不可见 4 秒后允许停用、激活态有 1.25 倍迟滞（`wall/client/WallManager.java:23`、`:174`）。
+- 当前维度的所有墙都会激活；只有"每 tick 最多启动 1 面、停用 2 面"的内部配额用于摊平解码器启动开销。距离、并发墙数、可见性暂停与发声数量限制已于 2026-12-17 移除。
 - 播放节奏在渲染阶段驱动：`WallRenderer.render` 里逐墙调用 `tv.tick()`（`wall/client/render/WallRenderer.java:30`）。墙的调度与音频在客户端 tick 驱动。这是刻意的分工，但意味着"模拟"跨了两个阶段。
 - 发光是从帧的 Y 平面采样亮度，写进 `WallLights` 的快照，再通过 `BlockLightEngine#getEmission` 的 `ModifyReturnValue` 注入（`mixin/light/MixinBlockLightEngine.java:19`），不覆盖 `BlockState#getLightEmission`，所以能与改光照的模组共存。
 - 面剔除由 `SurfaceTracker` 记录"当前视角下墙面实际占据的平面"，再让 `Block#shouldRenderFace` 跳过与该平面重合的方块面，减少遮挡与 z-fighting（`wall/client/cull/SurfaceTracker.java:24`、`mixin/cull/MixinBlock.java:18`）。
@@ -136,7 +136,7 @@ WallRenderer（AFTER_ENTITIES）
 2. **预热与无缝接片。** 临近结尾时并行建下一段的生产者与时间轴，切换时不需要重新等缓冲；早期会话也靠"提前 prewarm"从 splash 平滑过渡到主菜单（`playback/ClientUiControl.java:30`）。
 3. **缓冲策略是显式的双约束。** 队列容量取 `fps × 1s` 与 `字节预算 / 单帧大小` 的较小值，避免"只按秒数算导致 4K 爆内存"（`playback/produce/video/AbstractFrameProducer.java:235`）。
 4. **卡顿有恢复路径，而不是越拖越远。** 取帧饥饿会触发 `detectLagSpike`，确认卡顿后按当前位置重新 `synchronize`，音频也随之重启（`playback/AbstractTV.java:220`）。
-5. **墙的调度考虑了抖动。** 评估周期、激活/停用配额、迟滞、可见性记忆、音频保持窗口，都是为"多墙 + 走动"场景做的降噪（`wall/client/WallManager.java:23`）。
+5. **墙的启停按 tick 摊平。** 评估周期与激活/停用配额避免一次性拉起多个 FFmpeg；当前不再按距离、可见性或数量限制哪些墙播放（`wall/client/WallManager.java`）。
 6. **服务端权威 + 存档集成。** 墙数据在服务端 `SavedData`，结构块能带走墙，客户端只做展示与请求；编辑请求有距离与媒体名校验（`network/handler/ServerPacketHandler.java:26`）。
 7. **媒体探测缓存的失效条件正确。** `mtime + size` 同时变化才重探，既避免每次扫描都跑 ffprobe，也能感知替换文件（`media/MediaRepository.java:348`）。
 8. **兼容性靠"旁路注入"而不是"抢所有权"。** 发光注入 `BlockLightEngine`、帧率上限取 `max(原值, 视频 fps)`、暂停时只修饰 alpha，这些都降低了与其它模组的冲突面（`mixin/light/MixinBlockLightEngine.java:19`、`mixin/unlock/MixinMinecraft.java:15`）。
@@ -151,7 +151,7 @@ WallRenderer（AFTER_ENTITIES）
 | R1 | **墙没有所有权与配额**：任意玩家在编辑距离内都能改片、改音量、删除、清空（清空会真实破坏方块并掉落） | `wall/WallSettings.java` 只有 media/volume/light，没有 owner；`ServerPacketHandler.java:26`、`:77`；`wall/server/WallRules.java:16` | 公开服可被恶意或误操作破坏；无审计与追责 | P1 |
 | R2 | **同步是单包全量**，无分页/字节预算/版本号 | `wall/server/WallInteractions.java:42`；`network/message/WallSyncMessage.java` | 墙多时可能超过网络包上限或造成登录卡顿；协议版本从未 bump | P2 |
 | R3 | **媒体只有名字，没有可用性协商** | `wall/WallSettings.java` 的 `media` 字段；`network/message/WallSyncMessage.java` | 缺文件的玩家看到空白或占位，且没有"为什么"；管理员不知道谁缺片 | P3 |
-| R4 | **每面墙独立 FFmpeg、独立原生帧队列、独立纹理/framebuffer** | `playback/produce/NarutoProducers.java:17`；`wall/client/WallTV.java:74`；`WallBufferRenderer` 每墙 `YuvTextures` + `DynamicTexture` + FBO；帧格式是 `yuv420p`（`playback/produce/video/BufferFrameProducer.java:56`） | 同片多墙重复解码；内存随墙数线性增长。720p 单帧约 1.4 MB，60 fps 一秒缓冲约 83 MB；1080p60 约 187 MB/墙，4 面墙可接近 750 MB | P4 |
+| R4 | **每面墙独立 FFmpeg、独立原生帧队列、独立纹理/framebuffer** | `playback/produce/NarutoProducers.java:17`；`wall/client/WallTV.java:74`；`WallBufferRenderer` 每墙 `YuvTextures` + `DynamicTexture` + FBO；帧格式是 `yuv420p`（`playback/produce/video/BufferFrameProducer.java:56`） | 同片多墙重复解码；内存随墙数线性增长。720p 单帧约 1.4 MB，60 fps 一秒缓冲约 83 MB；1080p60 约 187 MB/墙。**并发上限已移除，成本不再被封顶** | P4（暂缓） |
 | R5 | **每个音频生产者自己打开 OpenAL 设备与上下文**，且没有 3D 声源/听者更新 | `playback/produce/audio/AudioProducer.java:73`、`:80` | 多墙时设备/上下文重复创建，开销与失败面变大；声音只有距离音量，没有方向 | P4 |
 | R6 | **外部进程没有超时、取消与统一登记** | `core/util/Executable.java:16`；`playback/produce/ProcessRunner.java:16` | ffmpeg 卡死、yt-dlp 挂起或探测无输出时会一直占用线程/进程；退出码只在日志里 | P0 |
 | R7 | **日志与指标不足**：33 个文件共 75 处 `System.err`，只有 2 个类用 Log4j | 全仓库检索 `System.err` / `LogManager`；`wall/server/WallTemplates.java`、`ServerPacketHandler` 用了 Logger | 线上问题只能靠用户贴日志；无法回答"卡在解码还是上传" | P0/P6 |
