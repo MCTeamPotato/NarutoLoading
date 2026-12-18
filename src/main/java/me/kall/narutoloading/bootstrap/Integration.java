@@ -8,7 +8,7 @@ public final class Integration {
     public static final boolean DUPLICATIONLESS = modLoaded("duplicationless");
 
     static {
-        NarutoLog.info("[NarutoLoading] Integration.DUPLICATIONLESS = " + DUPLICATIONLESS);
+        NarutoLog.info("[NarutoLoading] Duplicationless Integration = " + DUPLICATIONLESS);
     }
 
     private Integration() {}

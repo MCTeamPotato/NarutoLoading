@@ -39,7 +39,7 @@ public final class WallSettings {
     }
 
     /**
-     * @return 建造者的 UUID 字符串；旧存档中的无主墙为 {@code null}
+     * @return the builder's UUID string; {@code null} for ownerless walls from old saves
      */
     public @Nullable String owner() {
         return this.owner;
@@ -50,7 +50,7 @@ public final class WallSettings {
     }
 
     /**
-     * @return 建造时间（毫秒时间戳）；旧存档为 {@code 0}
+     * @return creation time (millisecond timestamp); {@code 0} for old saves
      */
     public long createdAt() {
         return this.createdAt;
@@ -61,7 +61,7 @@ public final class WallSettings {
     }
 
     /**
-     * @return 最后一次修改者的 UUID 字符串；从未修改过时为 {@code null}
+     * @return the last modifier's UUID string; {@code null} if never modified
      */
     public @Nullable String updatedBy() {
         return this.updatedBy;

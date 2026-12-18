@@ -10,8 +10,7 @@ import org.jetbrains.annotations.NotNull;
 public final class ClientUiControl {
     private static final double PREWARM_SECONDS = 0.8D;
 
-    private ClientUiControl() {
-    }
+    private ClientUiControl() {}
 
     public static @NotNull ClientUiTV<?> active() {
         return NarutoContext.get().clientUi();

@@ -101,7 +101,7 @@ public final class ServerConfig {
     }
 
     /**
-     * @return {@link #POLICY_OPEN}、{@link #POLICY_OWNER} 或 {@link #POLICY_PERMISSION}；无法识别时回退 {@link #POLICY_OWNER}
+     * @return {@link #POLICY_OPEN}, {@link #POLICY_OWNER}, or {@link #POLICY_PERMISSION}; falls back to {@link #POLICY_OWNER} if unrecognized
      */
     public static @NotNull String wallPolicy() {
         String value = CONFIG.get().getString(WALL_POLICY, POLICY_OWNER).trim().toLowerCase(Locale.ROOT);

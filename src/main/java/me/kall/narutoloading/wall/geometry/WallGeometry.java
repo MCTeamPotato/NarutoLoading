@@ -145,22 +145,11 @@ public final class WallGeometry {
         double upDotU = upProjX * uDirX + upProjY * uDirY + upProjZ * uDirZ;
         double upDotV = upProjX * vDirX + upProjY * vDirY + upProjZ * vDirZ;
 
-        double upX, upY, upZ, preRightX, preRightY, preRightZ;
-        if (isSquare) {
-            if (Math.abs(upDotU) >= Math.abs(upDotV)) {
-                double sign = upDotU >= 0 ? 1.0 : -1.0;
-                upX = uDirX * sign; upY = uDirY * sign; upZ = uDirZ * sign;
-                preRightX = vDirX; preRightY = vDirY; preRightZ = vDirZ;
-            } else {
-                double sign = upDotV >= 0 ? 1.0 : -1.0;
-                upX = vDirX * sign; upY = vDirY * sign; upZ = vDirZ * sign;
-                preRightX = uDirX; preRightY = uDirY; preRightZ = uDirZ;
-            }
-        } else {
-            double sign = upDotV >= 0 ? 1.0 : -1.0;
-            upX = vDirX * sign; upY = vDirY * sign; upZ = vDirZ * sign;
-            preRightX = uDirX; preRightY = uDirY; preRightZ = uDirZ;
-        }
+        boolean useU = isSquare && Math.abs(upDotU) >= Math.abs(upDotV);
+        double sign = (useU ? upDotU : upDotV) >= 0 ? 1.0 : -1.0;
+        double upDirX = useU ? uDirX : vDirX, upDirY = useU ? uDirY : vDirY, upDirZ = useU ? uDirZ : vDirZ;
+        double upX = upDirX * sign, upY = upDirY * sign, upZ = upDirZ * sign;
+        double preRightX = useU ? vDirX : uDirX, preRightY = useU ? vDirY : uDirY, preRightZ = useU ? vDirZ : uDirZ;
 
         double targetX = upY * normalZ - upZ * normalY;
         double targetY = upZ * normalX - upX * normalZ;

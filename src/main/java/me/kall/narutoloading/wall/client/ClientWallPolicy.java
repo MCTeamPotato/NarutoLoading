@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * 客户端侧的治理策略快照，只用来决定 UI 是否置灰；一切写操作仍由服务端判定。
+ * Client-side snapshot of the governance policy, used only to decide whether UI controls are greyed out; all write operations are still decided by the server.
  */
 public final class ClientWallPolicy {
     private static final AtomicReference<String> POLICY = new AtomicReference<>("owner");

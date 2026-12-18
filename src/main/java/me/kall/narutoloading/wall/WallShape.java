@@ -203,12 +203,11 @@ public final class WallShape {
                 second = 3;
             }
             case Z -> {
-                first = 0;
                 second = 1;
             }
             case Y -> {
                 boolean longerX = this.widthX >= this.widthZ;
-                boolean useX = landscape ? longerX : !longerX;
+                boolean useX = landscape == longerX;
                 first = useX ? 0 : 2;
                 second = useX ? 1 : 3;
             }

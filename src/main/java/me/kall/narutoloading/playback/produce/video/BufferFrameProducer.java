@@ -115,15 +115,15 @@ public final class BufferFrameProducer extends AbstractFrameProducer<ByteBuffer>
     }
 
     /**
-     * @return 当前帧按网格划分的亮度加权平均色，供视频光照逐格取色
+     * @return brightness-weighted average color of the current frame on a grid, for per-cell video lighting sampling
      */
     public @NotNull FrameColorGrid frameColor() {
         return this.frameColor.get();
     }
 
     /**
-     * 在解码线程里对 YUV420p 帧做网格采样，每个网格单元独立计算平均色。
-     * 亮度权重让明亮的像素主导色相，纯黑像素不参与，这样每格的颜色和亮度都能跟随画面内容。
+     * Samples YUV420p frames on a grid inside the decode thread; each grid cell computes its own average color.
+     * Luma weighting lets bright pixels dominate the hue while pure black pixels are excluded, so each cell's color and brightness follow the picture content.
      */
     @SuppressWarnings("UnnecessaryLocalVariable")
     private static @NotNull FrameColorGrid sample(@NotNull ByteBuffer frame, int width, int height) {
@@ -199,17 +199,17 @@ public final class BufferFrameProducer extends AbstractFrameProducer<ByteBuffer>
     }
 
     /**
-     * @param rgb      平均色
-     * @param luminance 亮度加权平均亮度，0..255
+     * @param rgb       average color
+     * @param luminance brightness-weighted average luminance, 0..255
      */
     public record FrameColor(int rgb, int luminance) {
         public static final FrameColor NEUTRAL = new FrameColor(0xFFFFFF, 0);
     }
 
     /**
-     * @param cols  网格列数
-     * @param rows  网格行数
-     * @param cells 行优先排列的网格单元颜色
+     * @param cols  number of grid columns
+     * @param rows  number of grid rows
+     * @param cells grid cell colors in row-major order
      */
     public record FrameColorGrid(int cols, int rows, FrameColor[] cells) {
         public static final FrameColorGrid NEUTRAL = new FrameColorGrid(0, 0, new FrameColor[0]);

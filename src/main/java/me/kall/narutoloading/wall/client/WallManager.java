@@ -99,11 +99,11 @@ public final class WallManager {
 
         if (!mediaChanged) return;
 
-        // 换片视为全新播放，从 0 秒开始，不沿用旧片的时间轴位置。
+        // Changing media counts as a brand-new playback starting at 0s, not inheriting the old timeline position.
         if (existing.isActive()) {
             existing.synchronize(true, 0D);
         } else {
-            // 休眠的墙没有在播的片子，等下次激活时再从 0 秒开始。
+            // A dormant wall has nothing playing; start from 0s when it is next activated.
             existing.restartOnActivate = true;
         }
     }

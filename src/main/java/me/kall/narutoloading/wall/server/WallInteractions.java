@@ -19,9 +19,9 @@ public final class WallInteractions {
     private WallInteractions() {}
 
     /**
-     * 潜行右键墙体：空手打开配置界面，手持建造物品选角。
+     * Sneak-right-click a wall: with an empty hand opens the config screen; holding the builder item selects corners.
      *
-     * @return {@code true} 表示该次交互已被消费，调用方应取消事件
+     * @return {@code true} if the interaction was consumed and the caller should cancel the event
      */
     public static boolean interact(@NotNull ServerPlayer player, @NotNull BlockPos pos, @NotNull ItemStack stack) {
         if (stack.isEmpty()) {
@@ -56,7 +56,7 @@ public final class WallInteractions {
     }
 
     /**
-     * 配置重载后把新的治理策略推给在线玩家。
+     * Pushes the new governance policy to online players after config reload.
      */
     public static void broadcastPolicy(@NotNull MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) sendPolicy(player);

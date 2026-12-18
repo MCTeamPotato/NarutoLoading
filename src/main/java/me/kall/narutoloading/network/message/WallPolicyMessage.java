@@ -8,7 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.function.Supplier;
 
 /**
- * 服务端把墙治理策略同步给客户端，仅用于 UI 置灰；真正的校验始终在服务端。
+ * The server synchronizes the wall governance policy to the client for UI greying out only; real validation always happens on the server.
  */
 public final class WallPolicyMessage {
     private final String policy;

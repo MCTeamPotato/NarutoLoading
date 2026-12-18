@@ -7,7 +7,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * 墙治理审计：玩家、墙身份、操作与结果写一行，便于还原完整操作链。
+ * Wall governance audit: writes player, wall identity, action, and result on one line for reconstructing the full operation chain.
  */
 public final class WallAudit {
     private WallAudit() {}

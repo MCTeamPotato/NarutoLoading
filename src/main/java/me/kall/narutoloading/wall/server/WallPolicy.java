@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 墙治理的唯一判定入口。客户端 UI 的置灰只是体验优化，所有写操作都必须在这里再过一遍。
+ * The single authority for wall governance decisions. Greying out controls in the client UI is only a UX nicety; every write operation must pass through here again.
  */
 public final class WallPolicy {
     public enum Action {
@@ -51,10 +51,10 @@ public final class WallPolicy {
     }
 
     /**
-     * 建造前的限制：策略、配额与冷却。
+     * Pre-creation limits: policy, quota, and cooldown.
      *
-     * @param area 待建墙的面积（{@link me.kall.narutoloading.wall.WallShape#areaInvolved()} 的大小）
-     * @return 拒绝原因的语言键；允许建造时返回 {@code null}
+     * @param area area of the wall to build (size of {@link me.kall.narutoloading.wall.WallShape#areaInvolved()})
+     * @return language key for the denial reason; {@code null} if building is allowed
      */
     public static @Nullable String createDenial(@NotNull ServerPlayer player, int area) {
         if (ServerConfig.wallPolicy().equals(ServerConfig.POLICY_PERMISSION) && !isAdmin(player)) {

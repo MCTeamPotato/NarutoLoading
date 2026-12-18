@@ -28,10 +28,10 @@ import java.util.Properties;
 import java.util.Set;
 
 /**
- * 零依赖的 .properties 配置库，支持链式调用，并与 System 属性双向同步。
+ * Zero-dependency .properties configuration library with fluent chaining and two-way synchronization with System properties.
  *
- * <p>只使用 JDK 8 的基础 API（无 lambda / stream / 日志框架），
- * 因此可以在 Java Agent 的 premain 阶段安全使用。</p>
+ * <p>Uses only basic JDK 8 APIs (no lambda / stream / logging framework),
+ * so it is safe to use during the Java Agent premain phase.</p>
  *
  * <pre>{@code
  * Config cfg = Config.builder()
@@ -46,16 +46,16 @@ import java.util.Set;
  * cfg.set("debug", true).set("name", "demo").save();
  * }</pre>
  *
- * <h3>读取优先级</h3>
- * 开启同步时：System 属性（如 -Dapp.port=1） &gt; 配置文件 &gt; 默认值。
- * 调用 {@link Builder#fileOverridesSystem(boolean)} 可让文件值在加载时覆盖已有的 System 属性。
+ * <h3>Read priority</h3>
+ * When synchronization is enabled: System properties (e.g. -Dapp.port=1) &gt; config file &gt; defaults.
+ * Call {@link Builder#fileOverridesSystem(boolean)} to let file values override existing System properties on load.
  *
- * <h3>同步规则</h3>
+ * <h3>Synchronization rules</h3>
  * <ul>
- *   <li>加载时：文件/默认值中的每个键会写入 System 属性（键为 prefix + key）。</li>
- *   <li>读取时：优先读 System 属性，所以其他代码调用 System.setProperty 也能立即生效。</li>
- *   <li>set / remove 时：同时更新内部存储与 System 属性。</li>
- *   <li>save 只保存内部存储，不会把 -D 临时覆盖值写入文件。</li>
+ *   <li>On load: every key from the file/defaults is written to System properties (key is prefix + key).</li>
+ *   <li>On read: System properties take priority, so System.setProperty calls elsewhere take effect immediately.</li>
+ *   <li>On set / remove: both internal storage and System properties are updated.</li>
+ *   <li>save only writes internal storage and does not persist temporary -D overrides to the file.</li>
  * </ul>
  */
 public final class Config {
@@ -78,17 +78,17 @@ public final class Config {
         this.defaults = new LinkedHashMap<>(builder.defaults);
     }
 
-    /** 创建一个新的配置构建器。 */
+    /** Creates a new config builder. */
     @Contract(" -> new")
     public static @NotNull Builder builder() {
         return new Builder();
     }
 
     /**
-     * 从配置文件加载值，补入缺失的默认值，并按配置同步 System 属性。
+     * Loads values from the config file, fills in missing defaults, and synchronizes System properties as configured.
      *
-     * @return 当前配置实例
-     * @throws UncheckedIOException 配置文件读取失败时抛出
+     * @return this config instance
+     * @throws UncheckedIOException if reading the config file fails
      */
     public synchronized Config load() {
         boolean fileExisted = this.file != null && Files.isRegularFile(this.file);
@@ -126,11 +126,11 @@ public final class Config {
     }
 
     /**
-     * 将内部存储的值保存到配置文件。
+     * Saves the internally stored values to the config file.
      *
-     * @return 当前配置实例
-     * @throws IllegalStateException 未配置文件路径时抛出
-     * @throws UncheckedIOException 写入配置文件失败时抛出
+     * @return this config instance
+     * @throws IllegalStateException if no file path is configured
+     * @throws UncheckedIOException if writing the config file fails
      */
     public synchronized Config save() {
         if (this.file == null) {
@@ -165,14 +165,14 @@ public final class Config {
                 try {
                     Files.deleteIfExists(tmp);
                 } catch (IOException ignored) {
-                    // 临时文件清理失败不影响结果
+                    // Failure to clean up the temp file does not affect the result
                 }
             }
         }
         return this;
     }
 
-    /** 借助 Properties.store 做转义，保证与标准格式完全兼容；去掉它自带的时间戳注释行。 */
+    /** Escapes entries via Properties.store for full compatibility with the standard format; strips its timestamp comment line. */
     private static @NotNull String encodeEntry(String key, String value) {
         Properties tmp = new Properties();
         tmp.setProperty(key, value);
@@ -180,7 +180,7 @@ public final class Config {
         try {
             tmp.store(sw, null);
             BufferedReader br = new BufferedReader(new StringReader(sw.toString()));
-            br.readLine(); // 跳过 "#<date>"
+            br.readLine(); // skip the "#<date>" line
             StringBuilder sb = new StringBuilder();
             String line;
             while ((line = br.readLine()) != null) {
@@ -190,19 +190,19 @@ public final class Config {
             }
             return sb.toString();
         } catch (IOException e) {
-            throw new UncheckedIOException(e); // StringWriter 不会真的抛出
+            throw new UncheckedIOException(e); // StringWriter never actually throws
         }
     }
 
-    // ------------------------------------------------------------------ 写入（链式）
+    // ------------------------------------------------------------------ Writes (fluent)
 
     /**
-     * 设置配置值；对象会通过 {@link String#valueOf(Object)} 转为字符串，{@code null} 等同于移除键。
+     * Sets a config value; objects are converted to strings via {@link String#valueOf(Object)}, and {@code null} removes the key.
      *
-     * @param key 配置键
-     * @param value 配置值
-     * @return 当前配置实例
-     * @throws IllegalArgumentException 键为 {@code null} 或空字符串时抛出
+     * @param key   config key
+     * @param value config value
+     * @return this config instance
+     * @throws IllegalArgumentException if the key is {@code null} or empty
      */
     public synchronized Config set(String key, Object value) {
         checkKey(key);
@@ -218,22 +218,22 @@ public final class Config {
     }
 
     /**
-     * 仅当键不存在时设置配置值。
+     * Sets a config value only if the key is absent.
      *
-     * @param key 配置键
-     * @param value 配置值
-     * @return 当前配置实例
+     * @param key   config key
+     * @param value config value
+     * @return this config instance
      */
     public synchronized Config setIfAbsent(String key, Object value) {
         return this.has(key) ? this : this.set(key, value);
     }
 
     /**
-     * 移除配置键及其对应的 System 属性。
+     * Removes a config key and its corresponding System property.
      *
-     * @param key 配置键
-     * @return 当前配置实例
-     * @throws IllegalArgumentException 键为 {@code null} 或空字符串时抛出
+     * @param key config key
+     * @return this config instance
+     * @throws IllegalArgumentException if the key is {@code null} or empty
      */
     public synchronized Config remove(String key) {
         checkKey(key);
@@ -242,29 +242,29 @@ public final class Config {
             try {
                 System.clearProperty(this.prefix + key);
             } catch (SecurityException ignored) {
-                // 无权限则忽略
+                // Ignore if permission is denied
             }
         }
         return this;
     }
 
-    // ------------------------------------------------------------------ 读取
+    // ------------------------------------------------------------------ Reads
 
     /**
-     * 检查配置中是否存在指定键。
+     * Checks whether the specified key exists in the config.
      *
-     * @param key 配置键
-     * @return 键存在时为 {@code true}
+     * @param key config key
+     * @return {@code true} if the key exists
      */
     public synchronized boolean has(String key) {
         return this.getString(key) != null;
     }
 
     /**
-     * 获取字符串值；若开启 System 属性同步，则优先返回对应的 System 属性。
+     * Gets a string value; if System property synchronization is enabled, the corresponding System property takes priority.
      *
-     * @param key 配置键
-     * @return 配置值，不存在时返回 {@code null}
+     * @param key config key
+     * @return the config value, or {@code null} if absent
      */
     public synchronized String getString(String key) {
         checkKey(key);
@@ -278,11 +278,11 @@ public final class Config {
     }
 
     /**
-     * 获取字符串值；值不存在时返回指定默认值。
+     * Gets a string value, returning the given default when the value is absent.
      *
-     * @param key 配置键
-     * @param def 值不存在时返回的默认值
-     * @return 配置值或默认值
+     * @param key config key
+     * @param def default value when absent
+     * @return the config value or the default
      */
     public String getString(String key, String def) {
         String v = this.getString(key);
@@ -290,11 +290,11 @@ public final class Config {
     }
 
     /**
-     * 获取整数值；缺失或格式错误时返回指定默认值。
+     * Gets an int value, returning the given default when missing or malformed.
      *
-     * @param key 配置键
-     * @param def 缺失或格式错误时返回的默认值
-     * @return 解析出的整数或默认值
+     * @param key config key
+     * @param def default value when missing or malformed
+     * @return the parsed int or the default
      */
     public int getInt(String key, int def) {
         String v = this.trimmed(key);
@@ -309,11 +309,11 @@ public final class Config {
     }
 
     /**
-     * 获取长整数值；缺失或格式错误时返回指定默认值。
+     * Gets a long value, returning the given default when missing or malformed.
      *
-     * @param key 配置键
-     * @param def 缺失或格式错误时返回的默认值
-     * @return 解析出的长整数或默认值
+     * @param key config key
+     * @param def default value when missing or malformed
+     * @return the parsed long or the default
      */
     public long getLong(String key, long def) {
         String v = this.trimmed(key);
@@ -328,11 +328,11 @@ public final class Config {
     }
 
     /**
-     * 获取双精度浮点值；缺失或格式错误时返回指定默认值。
+     * Gets a double value, returning the given default when missing or malformed.
      *
-     * @param key 配置键
-     * @param def 缺失或格式错误时返回的默认值
-     * @return 解析出的浮点值或默认值
+     * @param key config key
+     * @param def default value when missing or malformed
+     * @return the parsed double or the default
      */
     public double getDouble(String key, double def) {
         String v = this.trimmed(key);
@@ -347,11 +347,11 @@ public final class Config {
     }
 
     /**
-     * 获取布尔值，接受 true/false、yes/no、on/off、1/0（不区分大小写）。
+     * Gets a boolean value; accepts true/false, yes/no, on/off, 1/0 (case-insensitive).
      *
-     * @param key 配置键
-     * @param def 缺失或格式错误时返回的默认值
-     * @return 解析出的布尔值或默认值
+     * @param key config key
+     * @param def default value when missing or malformed
+     * @return the parsed boolean or the default
      */
     public boolean getBoolean(String key, boolean def) {
         Boolean b = parseBoolean(this.trimmed(key));
@@ -359,11 +359,11 @@ public final class Config {
     }
 
     /**
-     * 获取必需的字符串值。
+     * Gets a required string value.
      *
-     * @param key 配置键
-     * @return 配置值
-     * @throws NoSuchElementException 键不存在时抛出
+     * @param key config key
+     * @return the config value
+     * @throws NoSuchElementException if the key is absent
      */
     public @NotNull String requireString(String key) {
         String v = this.getString(key);
@@ -374,12 +374,12 @@ public final class Config {
     }
 
     /**
-     * 获取必需的整数值。
+     * Gets a required int value.
      *
-     * @param key 配置键
-     * @return 解析出的整数
-     * @throws NoSuchElementException 键不存在时抛出
-     * @throws IllegalStateException 值不是有效整数时抛出
+     * @param key config key
+     * @return the parsed int
+     * @throws NoSuchElementException if the key is absent
+     * @throws IllegalStateException if the value is not a valid int
      */
     public int getInt(String key) {
         String v = this.requireString(key).trim();
@@ -391,12 +391,12 @@ public final class Config {
     }
 
     /**
-     * 获取必需的长整数值。
+     * Gets a required long value.
      *
-     * @param key 配置键
-     * @return 解析出的长整数
-     * @throws NoSuchElementException 键不存在时抛出
-     * @throws IllegalStateException 值不是有效长整数时抛出
+     * @param key config key
+     * @return the parsed long
+     * @throws NoSuchElementException if the key is absent
+     * @throws IllegalStateException if the value is not a valid long
      */
     public long getLong(String key) {
         String v = this.requireString(key).trim();
@@ -408,12 +408,12 @@ public final class Config {
     }
 
     /**
-     * 获取必需的双精度浮点值。
+     * Gets a required double value.
      *
-     * @param key 配置键
-     * @return 解析出的浮点值
-     * @throws NoSuchElementException 键不存在时抛出
-     * @throws IllegalStateException 值不是有效浮点数时抛出
+     * @param key config key
+     * @return the parsed double
+     * @throws NoSuchElementException if the key is absent
+     * @throws IllegalStateException if the value is not a valid double
      */
     public double getDouble(String key) {
         String v = this.requireString(key).trim();
@@ -425,9 +425,9 @@ public final class Config {
     }
 
     /**
-     * 获取必需的布尔值，接受 true/false、yes/no、on/off、1/0（不区分大小写）。
+     * Gets a required boolean value; accepts true/false, yes/no, on/off, 1/0 (case-insensitive).
      *
-     * @throws IllegalStateException 值不是有效布尔值时抛出
+     * @throws IllegalStateException if the value is not a valid boolean
      */
     public boolean getBoolean(String key) {
         String v = this.requireString(key).trim();
@@ -438,12 +438,12 @@ public final class Config {
         return b;
     }
 
-    /** 获取当前内部存储的所有键的不可修改副本，按插入顺序排列。 */
+    /** Gets an unmodifiable copy of all keys in internal storage, in insertion order. */
     public synchronized @NotNull @UnmodifiableView Set<String> keys() {
         return Collections.unmodifiableSet(new LinkedHashSet<>(this.values.keySet()));
     }
 
-    /** 获取当前内部存储的独立 {@link Properties} 副本。 */
+    /** Gets an independent {@link Properties} copy of internal storage. */
     public synchronized @NotNull Properties toProperties() {
         Properties p = new Properties();
         for (Map.Entry<String, String> e : this.values.entrySet()) {
@@ -452,12 +452,12 @@ public final class Config {
         return p;
     }
 
-    /** 获取配置文件路径；仅内存配置返回 {@code null}。 */
+    /** Gets the config file path; returns {@code null} for in-memory configs. */
     public Path getFile() {
         return this.file;
     }
 
-    // ------------------------------------------------------------------ 内部工具
+    // ------------------------------------------------------------------ Internals
 
     private @Nullable String trimmed(String key) {
         String v = this.getString(key);
@@ -465,9 +465,9 @@ public final class Config {
     }
 
     /**
-     * 解析布尔字面量，接受 true/false、yes/no、on/off、1/0，忽略大小写与首尾空白。
+     * Parses a boolean literal; accepts true/false, yes/no, on/off, 1/0, ignoring case and surrounding whitespace.
      *
-     * @return 无法识别时返回 {@code null}
+     * @return {@code null} if unrecognized
      */
     public static @Nullable Boolean parseBoolean(@Nullable String v) {
         if (v == null) {
@@ -495,7 +495,7 @@ public final class Config {
         try {
             System.setProperty(this.prefix + key, value);
         } catch (SecurityException ignored) {
-            // 无权限则仅保留内部存储
+            // Keep only internal storage if permission is denied
         }
     }
 
@@ -505,7 +505,7 @@ public final class Config {
         }
     }
 
-    /** 返回包含配置文件、前缀和内部键集合的诊断字符串。 */
+    /** Returns a diagnostic string containing the config file, prefix, and internal key set. */
     @Override
     public synchronized String toString() {
         return "Config{file=" + this.file + ", prefix='" + this.prefix + "', keys=" + this.values.keySet() + '}';
@@ -514,9 +514,9 @@ public final class Config {
     // ------------------------------------------------------------------ Builder
 
     /**
-     * 用于配置文件路径、默认值和 System 属性同步选项的构建器。
+     * Builder for config file path, defaults, and System property synchronization options.
      *
-     * <p>所有设置方法均返回当前构建器，以支持链式调用。</p>
+     * <p>All setter methods return this builder to support fluent chaining.</p>
      */
     public static final class Builder {
         private Path file;
@@ -530,10 +530,10 @@ public final class Config {
         private Builder() {}
 
         /**
-         * 设置配置文件路径；相对路径相对于进程工作目录。
+         * Sets the config file path; relative paths are resolved against the process working directory.
          *
-         * @param path 文件路径；传入 {@code null} 表示仅在内存中工作
-         * @return 当前构建器
+         * @param path file path; {@code null} means in-memory only
+         * @return this builder
          */
         public Builder file(String path) {
             this.file = path == null ? null : Paths.get(path);
@@ -541,10 +541,10 @@ public final class Config {
         }
 
         /**
-         * 设置配置文件路径。
+         * Sets the config file path.
          *
-         * @param path 文件路径；传入 {@code null} 表示仅在内存中工作
-         * @return 当前构建器
+         * @param path file path; {@code null} means in-memory only
+         * @return this builder
          */
         public Builder file(Path path) {
             this.file = path;
@@ -552,10 +552,10 @@ public final class Config {
         }
 
         /**
-         * 设置 System 属性键前缀；文件中的键不带此前缀，默认为空。
+         * Sets the System property key prefix; keys in the file do not include this prefix; defaults to empty.
          *
-         * @param prefix 属性前缀；传入 {@code null} 时使用空前缀
-         * @return 当前构建器
+         * @param prefix property prefix; {@code null} uses an empty prefix
+         * @return this builder
          */
         public Builder prefix(String prefix) {
             this.prefix = prefix == null ? "" : prefix;
@@ -563,10 +563,10 @@ public final class Config {
         }
 
         /**
-         * 设置是否与 System 属性同步，默认为 {@code true}。
+         * Sets whether to synchronize with System properties; defaults to {@code true}.
          *
-         * @param sync 是否同步
-         * @return 当前构建器
+         * @param sync whether to synchronize
+         * @return this builder
          */
         public Builder syncSystem(boolean sync) {
             this.syncSystem = sync;
@@ -574,10 +574,10 @@ public final class Config {
         }
 
         /**
-         * 设置加载时文件值是否覆盖已存在的 System 属性（如 -D 参数），默认为 {@code false}。
+         * Sets whether file values override existing System properties (such as -D arguments) on load; defaults to {@code false}.
          *
-         * @param override 是否由文件值覆盖已有属性
-         * @return 当前构建器
+         * @param override whether file values override existing properties
+         * @return this builder
          */
         public Builder fileOverridesSystem(boolean override) {
             this.fileOverridesSystem = override;
@@ -585,10 +585,10 @@ public final class Config {
         }
 
         /**
-         * 设置文件不存在时是否在加载后自动创建文件，默认为 {@code false}。
+         * Sets whether to automatically create the file after loading when it does not exist; defaults to {@code false}.
          *
-         * @param create 是否自动创建
-         * @return 当前构建器
+         * @param create whether to auto-create
+         * @return this builder
          */
         public Builder autoCreate(boolean create) {
             this.autoCreate = create;
@@ -596,10 +596,10 @@ public final class Config {
         }
 
         /**
-         * 设置保存时写在文件开头的注释，支持多行。
+         * Sets the comment header written at the top of the file on save; supports multiple lines.
          *
-         * @param header 注释内容；传入 {@code null} 表示不写注释
-         * @return 当前构建器
+         * @param header comment content; {@code null} means no comment
+         * @return this builder
          */
         public Builder header(String header) {
             this.header = header;
@@ -607,12 +607,12 @@ public final class Config {
         }
 
         /**
-         * 注册配置默认值；对象会通过 {@link String#valueOf(Object)} 转为字符串。
+         * Registers a config default value; objects are converted to strings via {@link String#valueOf(Object)}.
          *
-         * @param key 配置键
-         * @param value 默认值；传入 {@code null} 时不注册默认值
-         * @return 当前构建器
-         * @throws IllegalArgumentException 键为 {@code null} 或空字符串时抛出
+         * @param key   config key
+         * @param value default value; {@code null} does not register a default
+         * @return this builder
+         * @throws IllegalArgumentException if the key is {@code null} or empty
          */
         public Builder defaultValue(String key, Object value) {
             checkKey(key);
@@ -623,10 +623,10 @@ public final class Config {
         }
 
         /**
-         * 构建配置并立即加载文件及默认值。
+         * Builds the config and immediately loads the file and defaults.
          *
-         * @return 已加载的配置实例
-         * @throws UncheckedIOException 加载配置文件失败时抛出
+         * @return the loaded config instance
+         * @throws UncheckedIOException if loading the config file fails
          */
         public Config build() {
             return new Config(this).load();

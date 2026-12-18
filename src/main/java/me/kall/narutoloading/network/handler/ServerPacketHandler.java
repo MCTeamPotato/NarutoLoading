@@ -147,8 +147,8 @@ public final class ServerPacketHandler {
     }
 
     /**
-     * 权限/距离/参数校验失败：给玩家可读提示，同时写审计。
-     * 未知墙的请求只写 debug 日志，避免刷屏。
+     * Permission/distance/parameter validation failed: show a readable message to the player and write an audit entry.
+     * Requests for unknown walls only write a debug log to avoid log spam.
      */
     private static void deny(@NotNull ServerPlayer player, @NotNull String action, @Nullable Wall wall, @NotNull String messageKey) {
         player.displayClientMessage(Component.translatable(messageKey), true);

@@ -143,6 +143,7 @@ public final class WallBuilder {
         WallPolicy.forget(player);
     }
 
+    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     private static boolean framed(@NotNull ServerLevel level, @NotNull BlockPos from, @NotNull BlockPos to) {
         for (long position : WallShape.line(from, to)) {
             if (!WallRules.isFrame(level.getBlockState(BlockPos.of(position)))) return false;
@@ -154,7 +155,7 @@ public final class WallBuilder {
     private record Corner(ResourceLocation dimension, BlockPos pos) {}
 
     /**
-     * 建造结果：{@code wall} 非空表示成功；{@code denialKey} 非空表示被治理策略拒绝；两者皆空表示框架无效。
+     * Build result: non-null {@code wall} means success; non-null {@code denialKey} means denied by governance policy; both null means the frame is invalid.
      */
     public record Result(@Nullable Wall wall, @Nullable String denialKey) {
         private static final Result INVALID = new Result(null, null);
