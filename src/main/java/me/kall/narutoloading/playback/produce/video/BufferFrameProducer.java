@@ -1,7 +1,7 @@
 package me.kall.narutoloading.playback.produce.video;
 
-import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
 import me.kall.narutoloading.config.NarutoConfig;
+import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.system.MemoryUtil;
 
@@ -10,6 +10,7 @@ import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class BufferFrameProducer extends AbstractFrameProducer<ByteBuffer> {
     private final Queue<ByteBuffer> free = new ConcurrentLinkedQueue<>();
@@ -17,7 +18,7 @@ public final class BufferFrameProducer extends AbstractFrameProducer<ByteBuffer>
 
     private static final int GRID = 16;
 
-    private final java.util.concurrent.atomic.AtomicReference<FrameColorGrid> frameColor = new java.util.concurrent.atomic.AtomicReference<>(FrameColorGrid.NEUTRAL);
+    private final AtomicReference<FrameColorGrid> frameColor = new AtomicReference<>(FrameColorGrid.NEUTRAL);
 
     public BufferFrameProducer(String ffmpeg, VideoArgs videoArgs, boolean gpuAccel) {
         this(ffmpeg, videoArgs, gpuAccel, NarutoConfig.limitWidth(), NarutoConfig.limitHeight(), DEFAULT_MAX_BUFFER_BYTES);
@@ -109,6 +110,7 @@ public final class BufferFrameProducer extends AbstractFrameProducer<ByteBuffer>
      * 在解码线程里对 YUV420p 帧做网格采样，每个网格单元独立计算平均色。
      * 亮度权重让明亮的像素主导色相，纯黑像素不参与，这样每格的颜色和亮度都能跟随画面内容。
      */
+    @SuppressWarnings("UnnecessaryLocalVariable")
     private static @NotNull FrameColorGrid sample(@NotNull ByteBuffer frame, int width, int height) {
         int ySize = width * height;
         int uvWidth = Math.max(1, width / 2);
