@@ -1,16 +1,16 @@
-package me.kall.narutoloading.client.ui;
+package me.kall.narutoloading.client.ui.page;
 
-import me.kall.narutoloading.core.util.log.NarutoLog;
 import icyllis.modernui.core.Context;
 import icyllis.modernui.mc.MuiModApi;
 import icyllis.modernui.view.View;
 import icyllis.modernui.widget.Button;
 import icyllis.modernui.widget.TextView;
 import me.kall.narutoloading.client.ClientUiControl;
+import me.kall.narutoloading.client.ui.component.YtDlpActions;
+import me.kall.narutoloading.client.ui.session.NarutoUiSession;
 import me.kall.narutoloading.client.ui.util.Folders;
-import me.kall.narutoloading.config.NarutoConfig;
 import me.kall.narutoloading.core.NarutoContext;
-import me.kall.narutoloading.core.tool.ToolRegistry;
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.media.MediaNaming;
 import me.kall.narutoloading.media.MediaRepository;
 import me.kall.narutoloading.media.download.DownloadService;
@@ -21,13 +21,11 @@ import me.kall.narutoui.mui.layout.MuiLayout;
 import me.kall.narutoui.mui.screen.MuiSettingsPage;
 import me.kall.narutoui.mui.screen.MuiSettingsSection;
 import me.kall.narutoui.mui.theme.MuiTheme;
-import me.kall.narutoui.mui.util.MuiFilePicker;
 import me.kall.narutoui.mui.widget.MuiCollapsibleCard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -38,20 +36,26 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
+/**
+ * Download a video or its audio with yt-dlp straight into the media folder.
+ *
+ * <p>The card owns only the download form and its progress views. Installing and re-detecting
+ * yt-dlp goes through {@link YtDlpActions}, which the general page uses too.
+ */
 final class DownloadCard {
     private static final String STATE_KEY = "narutoloading.media.download";
 
-    private final NarutoScreen screen;
-    private final ToolRegistry tools;
+    private final NarutoContext context;
+    private final NarutoUiSession session;
     private final DownloadService downloads;
     private final MediaRepository media;
+    private final YtDlpActions ytDlp;
 
     private final Runnable stateListener = this::onStateChanged;
     private final AtomicBoolean renderPending = new AtomicBoolean();
 
+    private boolean focusPending;
     private boolean subscribed;
-
-    private @Nullable String executable;
 
     private @Nullable MuiTextField linkField;
     private @Nullable MuiTextField nameField;
@@ -65,28 +69,31 @@ final class DownloadCard {
     private volatile String link;
     private volatile String fileName = "";
 
-    DownloadCard(@NotNull NarutoScreen screen, @NotNull NarutoContext context, @Nullable String link) {
-        this.screen = screen;
-        this.tools = context.tools();
+    DownloadCard(@NotNull NarutoContext context, @NotNull NarutoUiSession session, @Nullable String link) {
+        this.context = context;
+        this.session = session;
         this.downloads = context.downloads();
         this.media = context.media();
-        this.executable = this.tools.ytDlp.ytdlp.get();
+        this.ytDlp = new YtDlpActions(context, session);
+        this.focusPending = link != null && !link.isBlank();
         this.link = link == null ? "" : link.trim();
     }
 
     void build(@NotNull MuiSettingsPage page) {
         this.subscribe();
 
-        boolean focus = this.screen.consumeDownloadFocus();
-        boolean expanded = focus || this.media.all().isEmpty();
+        boolean focusNow = this.focusPending;
+        this.focusPending = false;
+
+        boolean expanded = focusNow || this.media.all().isEmpty();
 
         this.section = page.collapsibleCard(STATE_KEY, "narutoloading.download.title", this.summary(), expanded, card -> {
             this.card = card;
-            if (focus) card.setExpanded(true);
+            if (focusNow) card.setExpanded(true);
         }, this::fill);
     }
 
-    void destroy() {
+    void onDestroyed() {
         if (!this.subscribed) return;
 
         this.subscribed = false;
@@ -97,16 +104,14 @@ final class DownloadCard {
         this.section = section;
         this.theme = section.page().theme();
 
-        boolean available = this.executable != null;
-
-        if (!available) section.note("narutoloading.download.missing", "narutoloading.download.missing.desc");
+        if (!this.ytDlp.ready()) section.note("narutoloading.download.missing", "narutoloading.download.missing.desc");
 
         section.customLayout(row -> {
             Context context = row.getContext();
             MuiTheme theme = row.theme();
 
-            Button choose = MuiControls.button(context, theme, "narutoloading.download.choose", true, view -> this.chooseExecutable());
-            Button redetect = MuiControls.button(context, theme, "narutoloading.download.redetect", true, view -> this.redetect());
+            Button choose = MuiControls.button(context, theme, "narutoloading.download.choose", true, view -> this.ytDlp.choose(this::refreshSection));
+            Button redetect = MuiControls.button(context, theme, "narutoloading.download.redetect", true, view -> this.ytDlp.redetect(this::refreshSection));
 
             row.add(MuiLayout.row(context, theme).padding(0).spacing(8).addWeighted(choose, 1.0F).addWeighted(redetect, 1.0F), MuiControls.fill());
         });
@@ -164,43 +169,6 @@ final class DownloadCard {
         this.downloads.state().addListener(this.stateListener);
     }
 
-    private void chooseExecutable() {
-        MuiFilePicker.openFile(I18n.get("narutoloading.download.choose"), "yt-dlp", this::installExecutable, ToolRegistry.YTDLP_FILE_FILTER);
-    }
-
-    private void installExecutable(@NotNull Path source) {
-        if (!Files.isRegularFile(source)) {
-            this.publishStatus(I18n.get("narutoloading.download.install.invalid", source.getFileName().toString()), true);
-            return;
-        }
-
-        String installed = this.tools.installYtDlp(source);
-
-        if (installed == null) {
-            this.executable = null;
-            this.refreshSection();
-            this.publishStatus(I18n.get("narutoloading.download.install.failed"), true);
-            return;
-        }
-
-        Path parent = source.getParent();
-        if (parent != null) {
-            NarutoConfig.set(NarutoConfig.YTDLP_DIR, parent.toString());
-            NarutoConfig.save();
-            installed = this.tools.reloadYtDlp();
-        }
-
-        this.executable = installed;
-        this.refreshSection();
-        this.publishStatus(I18n.get("narutoloading.download.install.done", source.getFileName().toString()), false);
-    }
-
-    private void redetect() {
-        this.executable = this.tools.reloadYtDlp();
-        this.refreshSection();
-        this.publishStatus(I18n.get(this.executable != null ? "narutoloading.download.redetect.found" : "narutoloading.download.redetect.missing"), this.executable == null);
-    }
-
     private void refreshSection() {
         MuiSettingsSection section = this.section;
         if (section != null) section.rebuild(this::fill);
@@ -210,7 +178,7 @@ final class DownloadCard {
     }
 
     private void start(boolean video) {
-        if (this.executable == null) return;
+        if (!this.ytDlp.ready()) return;
 
         String url = this.currentLink();
         String name = this.currentName();
@@ -222,7 +190,9 @@ final class DownloadCard {
         state.status(I18n.get(video ? "narutoloading.download.start.video" : "narutoloading.download.start.audio"), false);
 
         Path outputDirectory = this.outputDirectory();
-        CompletableFuture<@Nullable String> future = video ? this.downloads.downloadVideo(url, outputDirectory, name, this::onOutputLine) : this.downloads.downloadAudio(url, outputDirectory, name, this::onOutputLine);
+        CompletableFuture<@Nullable String> future = video
+                ? this.downloads.downloadVideo(url, outputDirectory, name, this::onOutputLine)
+                : this.downloads.downloadAudio(url, outputDirectory, name, this::onOutputLine);
 
         future.whenComplete((result, throwable) -> {
             state.end();
@@ -250,7 +220,7 @@ final class DownloadCard {
         Minecraft.getInstance().execute(() -> {
             if (this.media.select(name)) {
                 ClientUiControl.restart(0D);
-                MuiModApi.postToUiThread(this.screen::reloadPage);
+                MuiModApi.postToUiThread(this.session::reloadPage);
                 return;
             }
 
@@ -317,7 +287,7 @@ final class DownloadCard {
     }
 
     private boolean canDownload() {
-        return this.executable != null && !this.downloads.state().downloading() && !this.currentLink().isEmpty() && isValidName(this.currentName());
+        return this.ytDlp.ready() && !this.downloads.state().downloading() && !this.currentLink().isEmpty() && isValidName(this.currentName());
     }
 
     private @NotNull String currentLink() {
@@ -371,30 +341,21 @@ final class DownloadCard {
     }
 
     private @NotNull Path outputDirectory() {
-        return this.screen.sourcesFolder();
+        return this.session.sourcesFolder();
     }
 
     private @NotNull String summary() {
-        if (this.executable == null) return I18n.get("narutoloading.download.summary.missing");
+        if (!this.ytDlp.ready()) return I18n.get("narutoloading.download.summary.missing");
         if (this.downloads.state().downloading()) return I18n.get("narutoloading.download.summary.working");
         return I18n.get("narutoloading.download.summary.ready");
     }
 
     private static boolean looksLikeUrl(@NotNull String value) {
-        String trimmed = value.trim();
-        return trimmed.isEmpty() || trimmed.startsWith("http://") || trimmed.startsWith("https://");
+        return MediaNaming.looksLikeUrl(value);
     }
 
     private static boolean isValidName(@NotNull String value) {
-        String trimmed = value.trim();
-        if (trimmed.isEmpty() || trimmed.equals(".") || trimmed.equals("..")) return false;
-
-        for (int i = 0; i < trimmed.length(); i++) {
-            char c = trimmed.charAt(i);
-            if (c < ' ' || "/\\:*?\"<>|".indexOf(c) >= 0) return false;
-        }
-
-        return true;
+        return MediaNaming.isValidDownloadName(value);
     }
 
     private static @NotNull String rootMessage(@NotNull Throwable throwable) {

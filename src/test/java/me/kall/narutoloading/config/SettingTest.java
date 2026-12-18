@@ -48,6 +48,23 @@ class SettingTest {
         assertEquals(Mode.SEQUENTIAL, setting.read(config));
     }
 
+    @Test
+    void exposesTheSameRangeUsedForClamping() {
+        Setting<Integer> integer = Setting.integer("value", 10, 1, 20, false);
+        assertEquals(1, integer.minInt());
+        assertEquals(20, integer.maxInt());
+
+        Setting<Double> explicit = Setting.decimal("value", 1.0D, 0.0D, 2.0D, 0.05D, false);
+        assertEquals(0.05D, explicit.stepDouble());
+
+        Setting<Double> derived = Setting.decimal("value", 1.0D, 0.0D, 1.0D, false);
+        assertEquals(0.01D, derived.stepDouble());
+
+        Setting<String> text = Setting.text("value", "", false);
+        assertEquals(false, text.hasRange());
+        assertEquals(1.0D, text.stepDouble());
+    }
+
     private enum Mode {
         RANDOM,
         SEQUENTIAL;

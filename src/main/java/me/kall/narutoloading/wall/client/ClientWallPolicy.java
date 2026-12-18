@@ -51,17 +51,26 @@ public final class ClientWallPolicy {
     public static @Nullable String ownerName(@Nullable Wall wall) {
         if (wall == null) return null;
 
-        String owner = wall.settings().owner();
-        if (owner == null) return null;
+        return playerName(wall.settings().owner());
+    }
+
+    /**
+     * Resolves a stored player UUID to the current display name, when that player is known.
+     *
+     * @param uuid the stored UUID string
+     * @return the player name, or {@code null} when the player is offline or the id is invalid
+     */
+    public static @Nullable String playerName(@Nullable String uuid) {
+        if (uuid == null) return null;
 
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null && owner.equals(player.getUUID().toString())) return player.getGameProfile().getName();
+        if (player != null && uuid.equals(player.getUUID().toString())) return player.getGameProfile().getName();
 
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         if (connection == null) return null;
 
         try {
-            PlayerInfo info = connection.getPlayerInfo(UUID.fromString(owner));
+            PlayerInfo info = connection.getPlayerInfo(UUID.fromString(uuid));
             return info == null ? null : info.getProfile().getName();
         } catch (IllegalArgumentException exception) {
             return null;

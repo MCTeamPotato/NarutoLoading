@@ -26,7 +26,7 @@ side = "CLIENT"
 [[dependencies.narutoloading]]
 modId = "narutoui"
 mandatory = true
-versionRange = "[1.20.1-1.11.0,)"
+versionRange = "[1.20.1-1.13.0,)"
 ordering = "AFTER"
 side = "CLIENT"
 

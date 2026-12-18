@@ -5,6 +5,7 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import me.kall.narutoloading.config.NarutoConfig;
+import me.kall.narutoloading.config.NarutoSettings;
 import me.kall.narutoloading.playback.produce.video.BufferFrameProducer;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.client.WallManager;
@@ -70,8 +71,8 @@ public final class VideoLightProvider {
             return;
         }
 
-        int hz = Math.max(1, NarutoConfig.videoLightWorldHz());
-        int interval = Math.max(1, Math.round(20.0F / hz));
+        int hz = Mth.clamp(NarutoConfig.videoLightWorldHz(), NarutoSettings.VIDEO_LIGHT_WORLD_HZ.minInt(), NarutoSettings.VIDEO_LIGHT_WORLD_HZ.maxInt());
+        int interval = Math.max(1, Math.round((float) NarutoSettings.TICKS_PER_SECOND / hz));
         if (tickCounter++ % interval != 0) {
             pumpChecks(level);
             return;

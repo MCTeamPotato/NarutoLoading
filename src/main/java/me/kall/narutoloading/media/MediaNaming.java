@@ -42,6 +42,35 @@ public final class MediaNaming {
         return false;
     }
 
+    /**
+     * Checks a download name: it must be usable as a file name on every supported platform.
+     *
+     * @param value the name typed by the player, without extension
+     * @return {@code true} when the name can be used
+     */
+    public static boolean isValidDownloadName(@NotNull String value) {
+        String trimmed = value.trim();
+        if (trimmed.isEmpty() || trimmed.equals(".") || trimmed.equals("..")) return false;
+
+        for (int index = 0; index < trimmed.length(); index++) {
+            char character = trimmed.charAt(index);
+            if (character < ' ' || "/\\:*?\"<>|".indexOf(character) >= 0) return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Checks a download link field: empty is allowed, otherwise it must be an HTTP(S) URL.
+     *
+     * @param value the typed link
+     * @return {@code true} when the value looks usable
+     */
+    public static boolean looksLikeUrl(@NotNull String value) {
+        String trimmed = value.trim();
+        return trimmed.isEmpty() || trimmed.startsWith("http://") || trimmed.startsWith("https://");
+    }
+
     private static @NotNull String stripAudioSuffix(@NotNull String baseName) {
         int at = baseName.length() - AUDIO_SUFFIX.length();
         if (at <= 0) return baseName;

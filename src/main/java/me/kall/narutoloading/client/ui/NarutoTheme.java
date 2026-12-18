@@ -9,31 +9,30 @@ import me.kall.narutoui.mui.widget.MuiSchemeSwatch;
 import net.minecraft.client.resources.language.I18n;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
 
-final class NarutoTheme {
+public final class NarutoTheme {
     static final String AUTO = "AUTO";
 
     private NarutoTheme() {}
 
-    static @NotNull MuiTheme resolve(@Nullable String id, @NotNull Context context) {
+    public static @NotNull MuiTheme resolve(@Nullable String id, @NotNull Context context) {
         MuiColorScheme scheme = MuiColorSchemes.byId(id);
         return scheme == null ? MuiTheme.modern(context) : scheme.theme().toTheme(MuiTheme.DEFAULT_CORNER_RADIUS, MuiTheme.DEFAULT_SPACING);
     }
 
-    static int @NotNull [] ramp(@Nullable String id) {
+    public static int @NotNull [] ramp(@Nullable String id) {
         MuiColorScheme scheme = MuiColorSchemes.byId(id);
         return scheme == null ? MuiColorSchemes.NARUTO.shimmerRamp() : scheme.shimmerRamp();
     }
 
-    static @NotNull String normalized(@Nullable String id) {
+    public static @NotNull String normalized(@Nullable String id) {
         MuiColorScheme scheme = MuiColorSchemes.byId(id);
         return scheme == null ? AUTO : scheme.id();
     }
 
-    static @NotNull List<MuiOption<String>> options() {
+    public static @NotNull List<MuiOption<String>> options() {
         List<MuiColorScheme> schemes = MuiColorSchemes.all();
         List<MuiOption<String>> options = new ArrayList<>(schemes.size() + 1);
 

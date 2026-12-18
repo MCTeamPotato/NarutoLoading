@@ -1,6 +1,7 @@
 package me.kall.narutoloading.wall.client;
 
 import me.kall.narutoloading.config.NarutoConfig;
+import me.kall.narutoloading.config.NarutoSettings;
 import me.kall.narutoloading.core.NarutoContext;
 import me.kall.narutoloading.media.MediaRepository;
 import me.kall.narutoloading.playback.produce.audio.AudioProducer;
@@ -10,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -194,7 +196,7 @@ public final class WallManager {
         }
 
         boolean audioEnabled = NarutoConfig.worldAudioEnabled();
-        int audioDistance = Math.max(1, NarutoConfig.worldAudioMaxDistance());
+        int audioDistance = Mth.clamp(NarutoConfig.worldAudioMaxDistance(), NarutoSettings.WORLD_AUDIO_MAX_DISTANCE.minInt(), NarutoSettings.WORLD_AUDIO_MAX_DISTANCE.maxInt());
 
         for (Candidate candidate : candidates) {
             boolean desired = audioEnabled && candidate.distance <= audioDistance;
@@ -238,7 +240,7 @@ public final class WallManager {
     }
 
     private static float falloff(double distance) {
-        double max = Math.max(1D, NarutoConfig.worldAudioMaxDistance());
+        double max = Mth.clamp(NarutoConfig.worldAudioMaxDistance(), NarutoSettings.WORLD_AUDIO_MAX_DISTANCE.minInt(), NarutoSettings.WORLD_AUDIO_MAX_DISTANCE.maxInt());
         double reference = max * 0.15D;
 
         if (distance <= reference) return 1F;
