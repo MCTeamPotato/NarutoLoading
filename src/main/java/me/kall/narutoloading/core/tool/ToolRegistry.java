@@ -1,5 +1,6 @@
 package me.kall.narutoloading.core.tool;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.media.ffmpeg.FFmpeg;
 import me.kall.narutoloading.media.ytdlp.YtDlp;
 import me.kall.narutoloading.config.NarutoConfig;
@@ -32,7 +33,7 @@ public final class ToolRegistry {
             this.ffmpeg.ffprobe.set(Locator.locate(FFPROBE, gameDir, this.ffmpeg.ffmpeg.get(), NarutoConfig.ffmpegDir(), index));
             this.ytDlp.ytdlp.set(Locator.locate(YTDLP, gameDir, null, NarutoConfig.ytDlpDir(), index));
         } catch (Exception exception) {
-            System.err.println("[NarutoLoading] Exception locating FFmpeg and YtDlp paths: " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception locating FFmpeg and YtDlp paths: " + exception.getMessage());
         }
     }
 
@@ -56,11 +57,11 @@ public final class ToolRegistry {
         try {
             if (!source.toAbsolutePath().normalize().equals(target.normalize())) Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception installing yt-dlp from " + source + " to " + target + ": " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception installing yt-dlp from " + source + " to " + target + ": " + exception.getMessage());
             return null;
         }
 
-        if (!Locator.WINDOWS && !target.toFile().setExecutable(true, false)) System.err.println("[NarutoLoading] Warning: " + target + " may not be executable.");
+        if (!Locator.WINDOWS && !target.toFile().setExecutable(true, false)) NarutoLog.error("[NarutoLoading] Warning: " + target + " may not be executable.");
 
         return this.reloadYtDlp();
     }

@@ -1,5 +1,6 @@
 package me.kall.narutoloading.media;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import org.apache.commons.io.FilenameUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -27,7 +28,7 @@ public final class MediaScanner {
         try (Stream<Path> stream = Files.list(dir)) {
             files = stream.filter(Files::isRegularFile).sorted().toList();
         } catch (IOException | UncheckedIOException exception) {
-            System.err.println("[NarutoLoading] Exception listing sources directory " + dir + ": " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception listing sources directory " + dir + ": " + exception.getMessage());
             return List.of();
         }
 

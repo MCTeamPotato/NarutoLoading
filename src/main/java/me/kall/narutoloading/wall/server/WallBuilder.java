@@ -45,19 +45,34 @@ public final class WallBuilder {
         CORNERS.remove(player.getUUID());
         player.displayClientMessage(Component.translatable("narutoloading.message.wall.corner.second", pos.toShortString()), false);
 
-        Wall wall = build(player.serverLevel(), corner.pos(), pos, media);
+        Result result = build(player.serverLevel(), corner.pos(), pos, media, player);
 
-        if (wall == null) player.displayClientMessage(Component.translatable("narutoloading.message.wall.invalid"), false);
+        if (result.denialKey() != null) player.displayClientMessage(Component.translatable(result.denialKey()), false);
+        else if (result.wall() == null) player.displayClientMessage(Component.translatable("narutoloading.message.wall.invalid"), false);
         else player.displayClientMessage(Component.translatable("narutoloading.message.wall.built", corner.pos().toShortString(), pos.toShortString()), false);
     }
 
-    public static @Nullable Wall build(@NotNull ServerLevel level, @NotNull BlockPos from, @NotNull BlockPos to, @NotNull String media) {
+    public static @NotNull Result build(@NotNull ServerLevel level, @NotNull BlockPos from, @NotNull BlockPos to, @NotNull String media, @Nullable ServerPlayer player) {
         Wall wall = find(level, from, to, media);
-        if (wall == null) return null;
+        if (wall == null) return Result.INVALID;
+
+        if (player != null) {
+            String denial = WallPolicy.createDenial(player, wall.shape().areaInvolved().size());
+            if (denial != null) {
+                WallAudit.record(player, "create", wall, "denied");
+                return new Result(null, denial);
+            }
+
+            wall.settings().owner(player.getUUID().toString());
+            wall.settings().createdAt(System.currentTimeMillis());
+            WallPolicy.markCreated(player);
+        }
 
         WallStorage.get(level).add(wall);
         NarutoNetwork.CHANNEL.send(PacketDistributor.DIMENSION.with(level::dimension), new WallPutMessage(wall.toTag()));
-        return wall;
+
+        if (player != null) WallAudit.record(player, "create", wall, "ok");
+        return Result.of(wall);
     }
 
     public static @Nullable Wall find(@NotNull ServerLevel level, @NotNull BlockPos bottom1, @NotNull BlockPos bottom2, @NotNull String media) {
@@ -125,6 +140,7 @@ public final class WallBuilder {
     public static void forget(@NotNull UUID player) {
         CORNERS.remove(player);
         LAST_CLICK.remove(player);
+        WallPolicy.forget(player);
     }
 
     private static boolean framed(@NotNull ServerLevel level, @NotNull BlockPos from, @NotNull BlockPos to) {
@@ -136,4 +152,15 @@ public final class WallBuilder {
     }
 
     private record Corner(ResourceLocation dimension, BlockPos pos) {}
+
+    /**
+     * 建造结果：{@code wall} 非空表示成功；{@code denialKey} 非空表示被治理策略拒绝；两者皆空表示框架无效。
+     */
+    public record Result(@Nullable Wall wall, @Nullable String denialKey) {
+        private static final Result INVALID = new Result(null, null);
+
+        public static @NotNull Result of(@NotNull Wall wall) {
+            return new Result(wall, null);
+        }
+    }
 }

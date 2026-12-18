@@ -1,5 +1,6 @@
 package me.kall.narutoloading.playback.render;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -88,7 +89,7 @@ public final class ShaderBufferRenderer implements FrameRenderer<ByteBuffer> {
         try {
             return new ShaderInstance(Minecraft.getInstance().getResourceManager(), SHADER, DefaultVertexFormat.POSITION_TEX);
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Could not load the yuv shader: " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Could not load the yuv shader: " + exception.getMessage());
             return null;
         }
     }

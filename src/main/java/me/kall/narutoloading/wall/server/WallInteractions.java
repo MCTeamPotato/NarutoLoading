@@ -2,11 +2,13 @@ package me.kall.narutoloading.wall.server;
 
 import me.kall.narutoloading.network.NarutoNetwork;
 import me.kall.narutoloading.network.message.OpenWallConfigMessage;
+import me.kall.narutoloading.network.message.WallPolicyMessage;
 import me.kall.narutoloading.network.message.WallSyncMessage;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.data.WallStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -42,6 +44,21 @@ public final class WallInteractions {
 
         for (Wall wall : WallStorage.get(level).all()) list.add(wall.toTag());
 
+        sendPolicy(player);
         NarutoNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WallSyncMessage(list));
+    }
+
+    public static void sendPolicy(@NotNull ServerPlayer player) {
+        NarutoNetwork.CHANNEL.send(
+                PacketDistributor.PLAYER.with(() -> player),
+                new WallPolicyMessage(ServerConfig.wallPolicy(), ServerConfig.allowPublicEdit(), ServerConfig.allowPublicClean(), WallPolicy.isAdmin(player))
+        );
+    }
+
+    /**
+     * 配置重载后把新的治理策略推给在线玩家。
+     */
+    public static void broadcastPolicy(@NotNull MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) sendPolicy(player);
     }
 }

@@ -1,5 +1,6 @@
 package me.kall.narutoloading.config;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.media.MediaRepository;
 import me.kall.narutoloading.config.api.Config;
 import org.jetbrains.annotations.NotNull;
@@ -37,16 +38,21 @@ public class NarutoConfig {
     public static final String WORLD_AUDIO_ENABLED = "worldAudioEnabled";
     public static final String WORLD_VOLUME = "worldVolume";
     public static final String WORLD_AUDIO_MAX_DISTANCE = "worldAudioMaxDistance";
+    public static final String VIDEO_LIGHT_ENABLED = "videoLightEnabled";
+    public static final String VIDEO_LIGHT_INTENSITY = "videoLightIntensity";
+    public static final String VIDEO_LIGHT_WORLD_HZ = "videoLightWorldHz";
+    public static final String VIDEO_LIGHT_EMITTER_STEP = "videoLightEmitterStep";
+    public static final String VIDEO_LIGHT_SMOOTHING = "videoLightSmoothing";
 
     private static final Config CONFIG = create();
 
     private static @NotNull Config create() {
         try {
             Config config = defaults(Config.builder().file("config/narutoloading.properties")).autoCreate(true).build();
-            return retire(config, "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldMaxAudio", "worldLightEnabled");
+            return retire(config, "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldMaxAudio", "worldLightEnabled", "videoLightMaxWalls", "videoLightRadiusScale", "videoLightMaxRadius");
         } catch (Throwable throwable) {
-            System.err.println("[NarutoLoading] Exception loading the config file, falling back to in-memory defaults: " + throwable.getMessage());
-            return retire(defaults(Config.builder()).build(), "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldMaxAudio", "worldLightEnabled");
+            NarutoLog.error("[NarutoLoading] Exception loading the config file, falling back to in-memory defaults: " + throwable.getMessage());
+            return retire(defaults(Config.builder()).build(), "bufferSeconds", "worldBufferSeconds", "worldActiveDistance", "worldMaxActive", "worldCullInvisible", "worldMaxAudio", "worldLightEnabled", "videoLightMaxWalls", "videoLightRadiusScale", "videoLightMaxRadius");
         }
     }
 
@@ -174,6 +180,26 @@ public class NarutoConfig {
         return NarutoSettings.WORLD_AUDIO_MAX_DISTANCE.read(CONFIG);
     }
 
+    public static boolean videoLightEnabled() {
+        return NarutoSettings.VIDEO_LIGHT_ENABLED.read(CONFIG);
+    }
+
+    public static double videoLightIntensity() {
+        return NarutoSettings.VIDEO_LIGHT_INTENSITY.read(CONFIG);
+    }
+
+    public static int videoLightWorldHz() {
+        return NarutoSettings.VIDEO_LIGHT_WORLD_HZ.read(CONFIG);
+    }
+
+    public static int videoLightEmitterStep() {
+        return NarutoSettings.VIDEO_LIGHT_EMITTER_STEP.read(CONFIG);
+    }
+
+    public static double videoLightSmoothing() {
+        return NarutoSettings.VIDEO_LIGHT_SMOOTHING.read(CONFIG);
+    }
+
     public static @NotNull Map<Setting<?>, Object> snapshot() {
         Map<Setting<?>, Object> values = new LinkedHashMap<>();
 
@@ -203,3 +229,5 @@ public class NarutoConfig {
         setting.write(CONFIG, (T) value);
     }
 }
+
+

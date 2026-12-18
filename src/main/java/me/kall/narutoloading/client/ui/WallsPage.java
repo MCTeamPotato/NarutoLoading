@@ -1,7 +1,9 @@
 package me.kall.narutoloading.client.ui;
 
 import icyllis.modernui.mc.MuiModApi;
+import me.kall.narutoloading.client.ui.util.MouseHold;
 import me.kall.narutoloading.client.ui.util.SaveDebouncer;
+import me.kall.narutoloading.client.light.VideoLightSupport;
 import me.kall.narutoloading.core.NarutoContext;
 import me.kall.narutoloading.media.MediaRepository;
 import me.kall.narutoloading.network.NarutoNetwork;
@@ -10,6 +12,7 @@ import me.kall.narutoloading.network.message.WallRemoveRequestMessage;
 import me.kall.narutoloading.network.message.WallUpdateMessage;
 import me.kall.narutoloading.config.NarutoSettings;
 import me.kall.narutoloading.wall.Wall;
+import me.kall.narutoloading.wall.client.ClientWallPolicy;
 import me.kall.narutoloading.wall.client.WallManager;
 import me.kall.narutoloading.wall.client.WallTV;
 import me.kall.narutoloading.wall.geometry.WallGeometry;
@@ -81,6 +84,7 @@ final class WallsPage implements SettingsPageBuilder {
                 section.dropdown("narutoloading.walls.target", "narutoloading.walls.target.desc", options, wall, this::selectWall);
 
                 if (wall != null) section.description("narutoloading.walls.position", describe(wall));
+                if (wall != null) section.description("narutoloading.walls.owner", owner(wall));
             });
 
             if (wall != null) {
@@ -94,16 +98,22 @@ final class WallsPage implements SettingsPageBuilder {
                                 this.pendingMedia = value;
                                 this.markDirty();
                             })
+                            .enabledWhen(() -> ClientWallPolicy.canEdit(wall))
                             .slider("narutoloading.walls.volume", "narutoloading.walls.volume.desc", 0, 200, () -> Math.round(this.pendingVolume * 100.0F), value -> {
                                 this.pendingVolume = value / 100.0F;
                                 this.markDirty();
-                            }, value -> value + "%");
+                            }, value -> value + "%")
+                            .enabledWhen(() -> ClientWallPolicy.canEdit(wall));
+
+                    if (!ClientWallPolicy.canEdit(wall)) section.note("narutoloading.walls.readonly", "narutoloading.walls.readonly.desc");
                 });
 
                 page.section("narutoloading.walls.section.actions", section -> section
                         .button("narutoloading.walls.restart", true, this::restart)
                         .button("narutoloading.walls.clean", false, this::clean)
-                        .button("narutoloading.walls.remove", false, this::remove));
+                        .enabledWhen(() -> ClientWallPolicy.canClean(wall))
+                        .button("narutoloading.walls.remove", false, this::remove)
+                        .enabledWhen(() -> ClientWallPolicy.canEdit(wall)));
             }
         }
 
@@ -118,6 +128,20 @@ final class WallsPage implements SettingsPageBuilder {
                         .enabledWhen(() -> this.screen.settings().get(NarutoSettings.WORLD_AUDIO_ENABLED))
                         .number("narutoloading.walls.audioDistance", "narutoloading.walls.audioDistance.desc", 4, 128, () -> this.screen.settings().get(NarutoSettings.WORLD_AUDIO_MAX_DISTANCE), value -> this.screen.set(NarutoSettings.WORLD_AUDIO_MAX_DISTANCE, value))
                         .enabledWhen(() -> this.screen.settings().get(NarutoSettings.WORLD_AUDIO_ENABLED)));
+
+        boolean lighto = VideoLightSupport.colorAvailable();
+
+        page.collapsibleCard("narutoloading.walls.light", "narutoloading.walls.section.light", "narutoloading.walls.light.summary", false, null, section -> section
+                        .toggle("narutoloading.walls.lightEnabled", "narutoloading.walls.lightEnabled.desc", () -> this.screen.settings().get(NarutoSettings.VIDEO_LIGHT_ENABLED), value -> this.screen.set(NarutoSettings.VIDEO_LIGHT_ENABLED, value))
+                        .slider("narutoloading.walls.lightIntensity", "narutoloading.walls.lightIntensity.desc", 0.0D, 2.0D, 0.05D, () -> this.screen.settings().get(NarutoSettings.VIDEO_LIGHT_INTENSITY), value -> this.screen.set(NarutoSettings.VIDEO_LIGHT_INTENSITY, value), value -> String.format(Locale.ROOT, "%.2f", value))
+                        .enabledWhen(() -> this.screen.settings().get(NarutoSettings.VIDEO_LIGHT_ENABLED))
+                        .number("narutoloading.walls.lightHz", "narutoloading.walls.lightHz.desc", 1, 10, () -> this.screen.settings().get(NarutoSettings.VIDEO_LIGHT_WORLD_HZ), value -> this.screen.set(NarutoSettings.VIDEO_LIGHT_WORLD_HZ, value))
+                        .enabledWhen(() -> this.screen.settings().get(NarutoSettings.VIDEO_LIGHT_ENABLED))
+                        .number("narutoloading.walls.lightStep", "narutoloading.walls.lightStep.desc", 1, 8, () -> this.screen.settings().get(NarutoSettings.VIDEO_LIGHT_EMITTER_STEP), value -> this.screen.set(NarutoSettings.VIDEO_LIGHT_EMITTER_STEP, value))
+                        .enabledWhen(() -> this.screen.settings().get(NarutoSettings.VIDEO_LIGHT_ENABLED))
+                        .slider("narutoloading.walls.lightSmoothing", "narutoloading.walls.lightSmoothing.desc", 0.0D, 0.95D, 0.05D, () -> this.screen.settings().get(NarutoSettings.VIDEO_LIGHT_SMOOTHING), value -> this.screen.set(NarutoSettings.VIDEO_LIGHT_SMOOTHING, value), value -> String.format(Locale.ROOT, "%.2f", value))
+                        .enabledWhen(() -> this.screen.settings().get(NarutoSettings.VIDEO_LIGHT_ENABLED)))
+                .note("narutoloading.walls.light.note", lighto ? "narutoloading.walls.light.note.desc" : "narutoloading.walls.light.note.missing");
 
         if (this.dirty) this.markDirty();
     }
@@ -156,8 +180,23 @@ final class WallsPage implements SettingsPageBuilder {
     }
 
     private void markDirty() {
+        Wall wall = this.selected;
+        if (wall != null && !ClientWallPolicy.canEdit(wall)) return;
+
         this.dirty = true;
-        this.saver.schedule(this::send);
+        this.saver.schedule(this::saveWhenReleased);
+    }
+
+    /**
+     * 榧犳爣宸﹂敭浠嶅湪鎸変綇/鎷栧姩鏃讹紙渚嬪姝ｅ湪鎷栭煶閲忔粦鏉嗭級涓嶆彁浜わ紝绛夋澗鎵嬪悗鍐嶆帓涓€娆′繚瀛樸€?
+     */
+    private void saveWhenReleased() {
+        if (MouseHold.leftDown()) {
+            this.markDirty();
+            return;
+        }
+
+        this.send();
     }
 
     private void send() {
@@ -247,6 +286,17 @@ final class WallsPage implements SettingsPageBuilder {
         return width + "×" + height + " · " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
     }
 
+    private static @NotNull String owner(@NotNull Wall wall) {
+        String name = ClientWallPolicy.ownerName(wall);
+        if (name != null) return name;
+
+        String owner = wall.settings().owner();
+        if (owner == null) return I18n.get("narutoloading.walls.owner.legacy");
+        if (owner.length() <= 8) return owner;
+
+        return owner.substring(0, 8);
+    }
+
     private static @Nullable Wall crosshair(@NotNull List<Wall> walls) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
@@ -278,3 +328,4 @@ final class WallsPage implements SettingsPageBuilder {
         return "#" + (index + 1) + " · " + wall.shape().faceWidth() + "×" + wall.shape().faceHeight() + " · " + Math.round(WallManager.distanceTo(wall)) + "m · " + media;
     }
 }
+

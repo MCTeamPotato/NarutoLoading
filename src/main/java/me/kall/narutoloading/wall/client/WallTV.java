@@ -9,6 +9,7 @@ import me.kall.narutoloading.playback.AbstractTV;
 import me.kall.narutoloading.playback.produce.NarutoProducers;
 import me.kall.narutoloading.playback.produce.audio.AudioProducer;
 import me.kall.narutoloading.playback.produce.video.AbstractFrameProducer;
+import me.kall.narutoloading.playback.produce.video.BufferFrameProducer;
 import me.kall.narutoloading.playback.render.FrameRenderer;
 import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.client.render.WallBufferRenderer;
@@ -39,6 +40,14 @@ public abstract class WallTV<T> extends AbstractTV<T> {
 
     public boolean isActive() {
         return this.state == State.ACTIVE;
+    }
+
+    /**
+     * @return 当前帧按网格划分的亮度加权平均色，供视频光照逐格取色；没有在播时返回中性值
+     */
+    public @NotNull BufferFrameProducer.FrameColorGrid frameColor() {
+        AbstractFrameProducer<?> producer = this.video.get();
+        return producer instanceof BufferFrameProducer buffer ? buffer.frameColor() : BufferFrameProducer.FrameColorGrid.NEUTRAL;
     }
 
     @Override

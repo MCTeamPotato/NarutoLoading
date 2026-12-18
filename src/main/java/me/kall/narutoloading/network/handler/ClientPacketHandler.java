@@ -1,7 +1,9 @@
 package me.kall.narutoloading.network.handler;
 
 import me.kall.narutoloading.client.ui.NarutoScreen;
+import me.kall.narutoloading.network.message.WallPolicyMessage;
 import me.kall.narutoloading.wall.Wall;
+import me.kall.narutoloading.wall.client.ClientWallPolicy;
 import me.kall.narutoloading.wall.client.WallManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -60,5 +62,21 @@ public final class ClientPacketHandler {
         if (minecraft.level == null) return;
 
         minecraft.setScreen(NarutoScreen.create(minecraft.screen, null, NarutoScreen.PAGE_WALLS));
+    }
+
+    public static void policy(@NotNull WallPolicyMessage message) {
+        ClientWallPolicy.apply(message);
+        NarutoScreen.remoteChanged();
+    }
+
+    public static void openAdmin() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return;
+
+        minecraft.setScreen(NarutoScreen.create(minecraft.screen, null, NarutoScreen.PAGE_ADMIN));
+    }
+
+    public static void disconnected() {
+        ClientWallPolicy.reset();
     }
 }

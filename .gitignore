@@ -11,9 +11,9 @@ build/
 *.ipr
 out/
 !**/src/**/out/
-
+scripts
 .run/
-
+logs
 ### Eclipse ###
 .apt_generated
 .classpath

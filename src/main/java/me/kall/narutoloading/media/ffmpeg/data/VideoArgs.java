@@ -1,5 +1,6 @@
 package me.kall.narutoloading.media.ffmpeg.data;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,7 +17,7 @@ public record VideoArgs(String absPath, double fps, int width, int height, doubl
         this.duration = duration;
         this.startSec = startSec;
 
-        System.out.println("[NarutoLoading] VideoArgs created. Path: " + this.absPath + ". Fps: " + this.fps + ". Width: " + this.width + ". Height: " + this.height + ". Duration: " + this.duration + " seconds. Start Offset: " + this.startSec + " seconds.");
+        NarutoLog.info("[NarutoLoading] VideoArgs created. Path: " + this.absPath + ". Fps: " + this.fps + ". Width: " + this.width + ". Height: " + this.height + ". Duration: " + this.duration + " seconds. Start Offset: " + this.startSec + " seconds.");
     }
 
     public int scaledWidth(int maxWidth, int maxHeight) {
@@ -66,7 +67,7 @@ public record VideoArgs(String absPath, double fps, int width, int height, doubl
                     Double.parseDouble(args[5].split(":")[1])
             );
         } catch (Exception exception) {
-            System.err.println("[NarutoLoading] Exception parsing video args " + videoArgsStr + ": " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception parsing video args " + videoArgsStr + ": " + exception.getMessage());
             return null;
         }
     }

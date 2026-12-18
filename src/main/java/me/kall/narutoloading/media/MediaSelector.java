@@ -1,5 +1,6 @@
 package me.kall.narutoloading.media;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,7 +27,7 @@ public final class MediaSelector {
                 }
 
                 if (warnMissingFixed && WARNED.add("fixed:" + fixedName)) {
-                    System.err.println("[NarutoLoading] fixedName '" + fixedName + "' was not found in sources, falling back to random selection.");
+                    NarutoLog.error("[NarutoLoading] fixedName '" + fixedName + "' was not found in sources, falling back to random selection.");
                 }
             }
             mode = MediaRepository.Mode.RANDOM;

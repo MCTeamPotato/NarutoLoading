@@ -1,5 +1,6 @@
 package me.kall.narutoloading.playback;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.config.NarutoConfig;
 import me.kall.narutoloading.media.ffmpeg.data.AudioArgs;
 import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
@@ -222,7 +223,7 @@ public abstract class AbstractTV<T> {
 
         if (audio != null && video != null && timeLine != null && !timeLine.isStarted() && !this.videoDelayed.get() && System.nanoTime() - this.setupNanos.get() >= VIDEO_WARM_TIMEOUT_NANOS) {
             this.videoDelayed.set(true);
-            System.err.println("[NarutoLoading] Video is not ready after " + (VIDEO_WARM_TIMEOUT_NANOS / 1_000_000_000L) + "s, letting audio start the clock.");
+            NarutoLog.error("[NarutoLoading] Video is not ready after " + (VIDEO_WARM_TIMEOUT_NANOS / 1_000_000_000L) + "s, letting audio start the clock.");
         }
 
         if (audio != null && (video == null || this.videoDelayed.get() || (timeLine != null && timeLine.isStarted()))) audio.eager();
@@ -235,7 +236,7 @@ public abstract class AbstractTV<T> {
         }
 
         if (timeLine.tick()) {
-            System.err.println("[NarutoLoading] Lag spike is detected. Synchronizing...");
+            NarutoLog.error("[NarutoLoading] Lag spike is detected. Synchronizing...");
             this.synchronize(true, timeLine.positionSec());
             return;
         }

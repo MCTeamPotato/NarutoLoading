@@ -1,5 +1,8 @@
 package me.kall.narutoloading.playback.produce;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
+import me.kall.narutoloading.core.util.ProcessGuard;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -32,6 +35,7 @@ public final class ProcessRunner {
 
                 Process process = builder.start();
                 this.process.set(process);
+                ProcessGuard.register(process);
 
                 InputStream input = process.getInputStream();
                 this.input.set(input);
@@ -39,13 +43,19 @@ public final class ProcessRunner {
                 handler.handle(input);
             } catch (IOException | InterruptedException exception) {
                 onFailure.accept(exception);
+            } finally {
+                Process process = this.process.getAndSet(null);
+                if (process != null) {
+                    ProcessGuard.unregister(process);
+                    if (process.isAlive()) process.destroyForcibly();
+                }
             }
         });
     }
 
     public void stop() {
         Process process = this.process.getAndSet(null);
-        if (process != null) process.destroyForcibly();
+        if (process != null) ProcessGuard.kill(process);
 
         ExecutorService executor = this.executor.getAndSet(null);
         if (executor != null) executor.shutdownNow();
@@ -55,7 +65,7 @@ public final class ProcessRunner {
             try {
                 input.close();
             } catch (IOException exception) {
-                System.err.println("[NarutoLoading] Failed to close input stream: " + exception.getMessage());
+                NarutoLog.error("[NarutoLoading] Failed to close input stream: " + exception.getMessage());
             }
         }
     }

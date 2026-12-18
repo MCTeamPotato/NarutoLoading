@@ -1,7 +1,8 @@
 package me.kall.narutoloading.mixin;
 
 import com.llamalad7.mixinextras.MixinExtrasBootstrap;
-import org.jetbrains.annotations.NotNull;
+import me.kall.narutoloading.core.util.log.NarutoLog;
+import me.kall.narutoloading.core.util.log.NarutoLogger;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -13,10 +14,11 @@ public class NarutoMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void onLoad(String s) {
         MixinExtrasBootstrap.init();
+        NarutoLog.setLogger(new NarutoLogger());
     }
 
     @Override
-    public boolean shouldApplyMixin(String targetClassName, @NotNull String mixinClassName) {
+    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         return true;
     }
 

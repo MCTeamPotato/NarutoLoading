@@ -51,16 +51,18 @@ P0 ─────────────→ P6 → P7
 
 ## P0 工程底座
 
+> 状态：**已完成**（2026-12-17）：`NarutoLog`/`ILogger` 双层日志、`ProcessGuard`、配置 clamp 与 `/narutoloading reload`、能力上报、JUnit 测试骨架、UTF-8 编译。`MixinMinecraft` 与 `MixinWindow` 两处帧率注入经确认同时保留（有意的双路径覆盖，非重复代码，详见下文"卫生"）。
+
 **目标**：不改玩家可见行为，把后续阶段要复用的基础设施补齐。
 
 **设计要点**
 
-- `NarutoLog` 门面：检测可用日志后端（游戏内 Log4j / premain 阶段回退 `System.err`），统一 `[NarutoLoading]` 前缀与级别；替换散落的 `System.err.println`。premain 类只依赖 JDK。
+- 日志双层：`ILogger` 接口以 `default` 方法直接走 `System.out/err`（带 `[LEVEL] [NarutoLoading]` 前缀、异常带堆栈），premain/极早阶段无依赖可用；`NarutoLogger implements ILogger` 全部覆写为 `LogManager.getLogger("NarutoLoading")`，游戏内走 Log4j；`NarutoLog` 持有 `volatile ILogger` 并统一委托，`NarutoLoading` 构造时切到 `NarutoLogger`。不做运行时反射探测。
 - `ProcessGuard`：统一登记所有外部进程（ffmpeg、ffprobe、yt-dlp），提供超时、取消、退出码回传、关闭时兜底 kill；`Executable` 与 `ProcessRunner` 改为走它。
 - 配置校验：`Setting<T>` 读取时 clamp，写入时拒绝越界；`ServerConfig` 支持 `/narutoloading reload` 重新解析（客户端配置仍以文件为准）。
 - 协议常量集中：`PROTOCOL_VERSION`、包 id、能力位集中到一处；登录时交换能力（是否装有 mod、是否支持分页、是否支持媒体可用性上报），为 P2/P3 留接口。
 - 测试骨架：新增 `src/test` 与 JUnit 5；先覆盖纯函数：`Wall` 角点归一化/轴判定/面排序、`MediaNaming` 分组与覆盖判断、`Setting` 编解码往返、消息 encode/decode 往返。
-- 卫生：删除重复的帧率注入（`MixinMinecraft` 与 `MixinWindow` 只保留实际生效的一处）、修正 `WallInteractions` 乱码注释、编译统一 UTF-8、`Executable` 不再 `printStackTrace`。
+- 卫生：修正 `WallInteractions` 乱码注释、编译统一 UTF-8、`Executable` 不再 `printStackTrace`。帧率解锁保持 `MixinMinecraft` + `MixinWindow` 双注入：原版 `Minecraft#getFramerateLimit` 委托给 `Window`，但第三方 mod 可能直调任一方，两处都挂覆盖两条路径；`Math.max` 幂等，重复提升上限不产生副作用。**此项为已决结论，后续重构不得当作冗余删除。**
 
 **改动面**：`core/util`、`core/tool`、`config`、`network/NarutoNetwork`、零散日志调用点。
 
@@ -76,6 +78,8 @@ P0 ─────────────→ P6 → P7
 ---
 
 ## P1 墙治理
+
+> 状态：**已落地**（2026-12-17）。`WallSettings` 增加 `owner`/`createdAt`/`updatedBy`，新增 `WallPolicy`（`open|owner|permission` + 配额 + 创建冷却）、`WallAudit`（`[AUDIT]` 日志）、`/narutoloading wall claim`；服务端写路径全部接入策略校验并给玩家可读提示；客户端通过 `WallPolicyMessage` 同步策略并在墙页显示所有者、置灰越权控件。因新增了策略同步包，`PROTOCOL_VERSION` 从 `2` 升到 `3`（原计划"不 bump"仅适用于纯 NBT 增量）。
 
 **目标**：让公开服可以放心开墙。这是当前最大的安全缺口。
 
@@ -94,7 +98,7 @@ P0 ─────────────→ P6 → P7
 
 **改动面**：`wall/WallSettings`、`wall/WallCodec`、`wall/data/WallStorage`、`wall/server/WallPolicy`（新）、`ServerConfig`、`ServerPacketHandler`、`WallInteractions`、`WallsPage`。
 
-**兼容与回滚**：NBT 增量字段，旧客户端忽略；旧服务端收到新客户端请求时行为不变。协议不 bump。`owner` 字段可整段忽略，回滚安全。
+**兼容与回滚**：NBT 增量字段，旧客户端忽略；旧服务端收到新客户端请求时行为不变。协议因新增 `WallPolicyMessage` 从 `2` 升到 `3`，新旧客户端不能混连。`owner` 字段可整段忽略，回滚安全。
 
 **验收**
 
@@ -270,7 +274,7 @@ P0 ─────────────→ P6 → P7
 
 **设计要点**
 
-- 管理员界面：独立页面，分页墙列表、搜索、传送、删除、配额编辑、审计查看；按 P1 的协议小步增加，不重复"一次性大屏"。
+- 管理员界面：独立页面，分页墙列表、搜索、传送、删除、配额编辑、审计查看；按 P1 的协议小步增加，不重复"一次性大屏"。UI 设计见 [ADMIN-WALLS-SCREEN.md](ADMIN-WALLS-SCREEN.md)（M1 当前维度只读+处置 → M2 全维度分页 → M3 批量）。
 - 文档：以本 `docs/` 为基础补管理员指南、常见问题（缺片、黑屏、卡顿、光影）；README 与 CurseForge 文案保持一致。
 - i18n 流程：`en_us`/`zh_cn` 为基线，新增语言走 PR 模板与键检查脚本。
 - 更新检查（可选、默认关闭）：只查版本号，不上传任何使用数据。
@@ -336,3 +340,6 @@ P0 ─────────────→ P6 → P7
 | 日期 | 变更 |
 | --- | --- |
 | 2026-12-17 | 初版：P0–P7 路线、ADR、里程碑与风险登记 |
+| 2026-12-17 | P0 标记完成：日志改为 `ILogger`/`NarutoLogger` 双层；帧率双注入确认为有意保留，从待办移除 |
+| 2026-12-17 | P1 落地：墙归属与 `WallPolicy`、配额/冷却、审计、`wall claim`、客户端只读 UI；协议升到 `3` |
+| 2026-12-17 | P7 管理员屏幕 M1 落地：`/narutoloading admin`、搜索/排序/详情/传送/认领/改片/清空/删除；协议升到 `4` |

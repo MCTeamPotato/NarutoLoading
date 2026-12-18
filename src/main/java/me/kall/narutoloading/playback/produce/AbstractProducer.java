@@ -1,5 +1,6 @@
 package me.kall.narutoloading.playback.produce;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
@@ -34,7 +35,7 @@ public abstract class AbstractProducer {
 
         this.runner.start(command, PRODUCER_ERROR_LOG, this::forInput, throwable -> {
             if (this.off.get()) return;
-            System.err.println("[NarutoLoading] Exception during " + Arrays.toString(command) + " execution: " + throwable.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception during " + Arrays.toString(command) + " execution: " + throwable.getMessage());
         });
     }
 

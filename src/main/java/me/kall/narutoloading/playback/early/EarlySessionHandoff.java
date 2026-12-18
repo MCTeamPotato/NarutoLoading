@@ -1,5 +1,6 @@
 package me.kall.narutoloading.playback.early;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.agent.bootstrap.EarlyBridge;
 import me.kall.narutoloading.core.NarutoContext;
 import org.jetbrains.annotations.Nullable;
@@ -70,7 +71,7 @@ public final class EarlySessionHandoff {
 
             session = new Borrowed(raw, type.getMethod("present", boolean.class), type.getMethod("finished"), position, duration, type.getMethod("close"));
         } catch (Throwable throwable) {
-            System.err.println("[NarutoLoading] Unusable early video session: " + throwable.getMessage());
+            NarutoLog.error("[NarutoLoading] Unusable early video session: " + throwable.getMessage());
             return null;
         }
 
@@ -107,7 +108,7 @@ public final class EarlySessionHandoff {
             try {
                 this.presentMethod.invoke(this.session, flipY);
             } catch (Throwable throwable) {
-                System.err.println("[NarutoLoading] Failed to present the early video: " + throwable.getMessage());
+                NarutoLog.error("[NarutoLoading] Failed to present the early video: " + throwable.getMessage());
             }
         }
 
@@ -116,7 +117,7 @@ public final class EarlySessionHandoff {
             try {
                 return (boolean) this.finishedMethod.invoke(this.session);
             } catch (Throwable throwable) {
-                System.err.println("[NarutoLoading] Failed to check the early video: " + throwable.getMessage());
+                NarutoLog.error("[NarutoLoading] Failed to check the early video: " + throwable.getMessage());
                 return false;
             }
         }
@@ -150,7 +151,7 @@ public final class EarlySessionHandoff {
             try {
                 this.closeMethod.invoke(this.session);
             } catch (Throwable throwable) {
-                System.err.println("[NarutoLoading] Failed to close the early video: " + throwable.getMessage());
+                NarutoLog.error("[NarutoLoading] Failed to close the early video: " + throwable.getMessage());
             }
         }
     }

@@ -1,5 +1,6 @@
 package me.kall.narutoloading.wall.server;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.network.NarutoNetwork;
 import me.kall.narutoloading.network.message.WallPutMessage;
 import me.kall.narutoloading.wall.Wall;
@@ -11,8 +12,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.network.PacketDistributor;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -20,8 +19,6 @@ import java.util.List;
 
 public final class WallTemplates {
     public static final String WALLS_KEY = "NarutoLoadingWalls";
-
-    private static final Logger LOGGER = LogManager.getLogger("NarutoLoading");
 
     private WallTemplates() {}
 
@@ -48,7 +45,7 @@ public final class WallTemplates {
             Wall wall = Wall.fromTag(tag, dimension);
 
             if (wall == null) {
-                LOGGER.warn("Skipping a malformed wall placed by a structure template in {}", dimension);
+                NarutoLog.warn("Skipping a malformed wall placed by a structure template in " + dimension);
                 continue;
             }
 

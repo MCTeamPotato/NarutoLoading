@@ -1,5 +1,6 @@
 package me.kall.narutoloading.media.ytdlp;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.core.util.Executable;
 import me.kall.narutoloading.media.MediaNaming;
 import org.jetbrains.annotations.NotNull;
@@ -31,7 +32,7 @@ public final class YtDlp {
             Files.createDirectories(outputDirectory);
             record = Files.createTempFile("narutoloading-ytdlp", ".txt");
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception preparing download. Url: " + url + ". Output Directory: " + outputDirectory + ". Exception: " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception preparing download. Url: " + url + ". Output Directory: " + outputDirectory + ". Exception: " + exception.getMessage());
             return null;
         }
 
@@ -42,13 +43,13 @@ public final class YtDlp {
 
             String recorded = lastNonEmptyLine(Files.readString(record));
             if (recorded == null) {
-                System.err.println("[NarutoLoading] yt-dlp did not report an output filepath for url: " + url);
+                NarutoLog.error("[NarutoLoading] yt-dlp did not report an output filepath for url: " + url);
                 return null;
             }
 
             return recorded;
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception reading download result for url: " + url + ". Exception: " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception reading download result for url: " + url + ". Exception: " + exception.getMessage());
             return null;
         } finally {
             deleteStale(record);
@@ -73,7 +74,7 @@ public final class YtDlp {
         try {
             Files.deleteIfExists(path);
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception deleting stale " + path + ": " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception deleting stale " + path + ": " + exception.getMessage());
         }
     }
 }

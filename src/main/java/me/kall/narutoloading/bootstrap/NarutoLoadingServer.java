@@ -1,6 +1,7 @@
 package me.kall.narutoloading.bootstrap;
 
 import me.kall.narutoloading.NarutoLoading;
+import me.kall.narutoloading.network.handler.ServerPacketHandler;
 import me.kall.narutoloading.wall.server.WallCommands;
 import me.kall.narutoloading.wall.server.WallBuilder;
 import me.kall.narutoloading.wall.server.WallInteractions;
@@ -45,7 +46,10 @@ public final class NarutoLoadingServer {
 
     @SubscribeEvent
     public static void logout(PlayerEvent.@NotNull PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) WallBuilder.forget(player.getUUID());
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+
+        WallBuilder.forget(player.getUUID());
+        ServerPacketHandler.forget(player);
     }
 
     @SubscribeEvent

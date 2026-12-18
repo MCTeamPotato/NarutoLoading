@@ -40,8 +40,8 @@ repositories {
 }
 
 def versions = [
-        "1.20.1": [forge: "47.4.28", parchment: "2023.09.03", java: 17, mui: "3.12.0", narutoui: "1.11.0"],
-        "1.21.1": [neo: "21.1.259",  parchment: "2024.11.17", java: 21, mui: "3.13.0", narutoui: "1.11.0"]
+        "1.20.1": [forge: "47.4.28", parchment: "2023.09.03", java: 17, mui: "3.12.0", narutoui: "1.11.0", lighto: "1.2.0"],
+        "1.21.1": [neo: "21.1.259",  parchment: "2024.11.17", java: 21, mui: "3.13.0", narutoui: "1.11.0", lighto: null]
 ]
 
 def versionKeys = versions[minecraft_version]
@@ -65,12 +65,16 @@ dependencies {
     }
 
     if (versionKeys.narutoui != null) modImplementation files("libs/narutoui/narutoui-${minecraft_version}-${versionKeys.narutoui}.jar")
+    if (versionKeys.lighto != null) modImplementation files("libs/lighto/lighto-${minecraft_version}-${versionKeys.lighto}.jar")
 
     if (!isNeo) modImplementation("curse.maven:duplicationless-1380105:8646420")
 
     if (!isNeo && hasMixin) {
         shadow(annotationProcessor("io.github.llamalad7:mixinextras-common:0.5.5"))
     }
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.3"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.10.3"
 }
 
 configurations {
@@ -133,8 +137,13 @@ java {
     targetCompatibility = javaVersion
 }
 
+test {
+    useJUnitPlatform()
+}
+
 tasks.withType(JavaCompile).configureEach {
     it.options.release = versionKeys.java
+    it.options.encoding = "UTF-8"
 }
 
 String changelog = file("CHANGELOG.md").getText("UTF-8")

@@ -1,5 +1,6 @@
 package me.kall.narutoloading.client.ui;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import icyllis.modernui.core.Context;
 import icyllis.modernui.mc.MuiModApi;
 import icyllis.modernui.view.View;
@@ -227,7 +228,7 @@ final class DownloadCard {
             state.end();
 
             if (throwable != null) {
-                System.err.println("[NarutoLoading] Exception downloading " + url + ": " + throwable.getMessage());
+                NarutoLog.error("[NarutoLoading] Exception downloading " + url + ": " + throwable.getMessage());
                 state.status(I18n.get("narutoloading.download.failed", rootMessage(throwable)), true);
                 return;
             }

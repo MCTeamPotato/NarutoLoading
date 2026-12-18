@@ -1,0 +1,30 @@
+package me.kall.narutoloading.media;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class MediaNamingTest {
+    @Test
+    void stripsKnownMediaExtensions() {
+        assertEquals("clip", MediaNaming.mediaName("clip.mp4"));
+        assertEquals("clip", MediaNaming.mediaName("clip.audio.mp3"));
+        assertEquals("clip", MediaNaming.mediaName("clip.MKV"));
+    }
+
+    @Test
+    void pairsAudioWithTheSameVideoName() {
+        assertTrue(MediaNaming.wouldOverwrite("clip", "clip.mp4"));
+        assertTrue(MediaNaming.wouldOverwrite("clip", "clip.audio.ogg"));
+        assertFalse(MediaNaming.wouldOverwrite("clip", "other.mp4"));
+    }
+
+    @Test
+    void recognizesSupportedMediaFiles() {
+        assertTrue(MediaNaming.isMediaFile("clip.webm"));
+        assertTrue(MediaNaming.isMediaFile("clip.flac"));
+        assertFalse(MediaNaming.isMediaFile("clip.txt"));
+    }
+}

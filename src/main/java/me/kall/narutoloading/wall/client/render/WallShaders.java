@@ -1,5 +1,6 @@
 package me.kall.narutoloading.wall.client.render;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import me.kall.narutoloading.NarutoLoading;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -26,7 +27,7 @@ public final class WallShaders {
             ShaderInstance instance = new ShaderInstance(event.getResourceProvider(), SHADER, DefaultVertexFormat.POSITION_TEX);
             event.registerShader(instance, loaded -> shader = loaded);
         } catch (Throwable throwable) {
-            System.err.println("[NarutoLoading] Could not load the world yuv shader: " + throwable.getMessage());
+            NarutoLog.error("[NarutoLoading] Could not load the world yuv shader: " + throwable.getMessage());
         }
     }
 }

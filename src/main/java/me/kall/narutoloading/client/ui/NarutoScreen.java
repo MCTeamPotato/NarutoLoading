@@ -1,5 +1,6 @@
 package me.kall.narutoloading.client.ui;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import icyllis.modernui.core.Context;
 import icyllis.modernui.mc.MuiModApi;
 import icyllis.modernui.view.Gravity;
@@ -15,6 +16,7 @@ import me.kall.narutoloading.core.util.GamePaths;
 import me.kall.narutoloading.client.ClientUiControl;
 import me.kall.narutoloading.client.fade.FadeCenter;
 import me.kall.narutoloading.playback.produce.audio.AudioProducer;
+import me.kall.narutoloading.wall.client.ClientWallPolicy;
 import me.kall.narutoui.mui.background.MuiBackground;
 import me.kall.narutoui.mui.factory.MuiWidgetFactory;
 import me.kall.narutoui.mui.layout.MuiControls;
@@ -47,6 +49,7 @@ import java.util.Set;
 public final class NarutoScreen {
     public static final String PAGE_MEDIA = "narutoloading.nav.media";
     public static final String PAGE_WALLS = "narutoloading.nav.walls";
+    public static final String PAGE_ADMIN = "narutoloading.nav.admin";
 
     private static final long STATUS_MILLIS = 4500L;
     private static final long SAVE_DELAY_MILLIS = 400L;
@@ -60,6 +63,7 @@ public final class NarutoScreen {
     private final MediaPage mediaPage;
     private final LoadingPage loadingPage;
     private final WallsPage wallsPage;
+    private final @Nullable AdminWallsPage adminPage;
     private final GeneralPage generalPage;
     private final @Nullable String initialPage;
     private final NarutoSettingsState state = NarutoSettingsState.load();
@@ -92,6 +96,7 @@ public final class NarutoScreen {
         this.mediaPage = new MediaPage(this, context, link);
         this.loadingPage = new LoadingPage(this);
         this.wallsPage = new WallsPage(this, context);
+        this.adminPage = ClientWallPolicy.isAdmin() ? new AdminWallsPage(this, context) : null;
         this.generalPage = new GeneralPage(this, context);
         context.media().refresh();
     }
@@ -134,11 +139,17 @@ public final class NarutoScreen {
                 })
                 .onDestroyed(fragment -> this.onDestroyed());
 
-        builder.initialPage(this.initialPage == null ? PAGE_MEDIA : this.initialPage)
+        String initial = this.initialPage == null ? PAGE_MEDIA : this.initialPage;
+        if (PAGE_ADMIN.equals(initial) && this.adminPage == null) initial = PAGE_WALLS;
+
+        builder.initialPage(initial)
                 .page(PAGE_MEDIA, "narutoloading.media.title", "narutoloading.media.subtitle", this.mediaPage::build)
                 .page("narutoloading.nav.loading", "narutoloading.loading.title", "narutoloading.loading.subtitle", this.loadingPage::build)
                 .page(PAGE_WALLS, "narutoloading.walls.title", "narutoloading.walls.subtitle", this.wallsPage::build)
                 .page("narutoloading.nav.general", "narutoloading.general.title", "narutoloading.general.subtitle", this.generalPage::build);
+
+        AdminWallsPage admin = this.adminPage;
+        if (admin != null) builder.page(PAGE_ADMIN, "narutoloading.admin.title", "narutoloading.admin.subtitle", admin::build);
 
         return builder.create(parent);
     }
@@ -320,7 +331,7 @@ public final class NarutoScreen {
             NarutoConfig.writeAll(changed);
             NarutoConfig.save();
         } catch (Throwable throwable) {
-            System.err.println("[NarutoLoading] Exception saving the config: " + throwable.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception saving the config: " + throwable.getMessage());
             if (!this.destroyed) this.showStatus(I18n.get("narutoloading.status.saveFailed"), false);
         }
     }
@@ -423,6 +434,7 @@ public final class NarutoScreen {
         this.flush();
         this.mediaPage.destroy();
         this.wallsPage.destroy();
+        if (this.adminPage != null) this.adminPage.destroy();
 
         this.host = null;
         if (OPEN == this) OPEN = null;

@@ -1,5 +1,6 @@
 package me.kall.narutoloading.client.ui;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import icyllis.modernui.core.Context;
 import icyllis.modernui.mc.MuiModApi;
 import icyllis.modernui.widget.Button;
@@ -129,7 +130,7 @@ final class MediaPage implements SettingsPageBuilder {
 
     private void installMedia(@NotNull Path source) {
         this.context.media().importMedia(source).whenComplete((target, throwable) -> {
-            if (throwable != null) System.err.println("[NarutoLoading] Exception importing " + source + ": " + throwable.getMessage());
+            if (throwable != null) NarutoLog.error("[NarutoLoading] Exception importing " + source + ": " + throwable.getMessage());
 
             if (target == null) {
                 this.screen.notifyImport(I18n.get("narutoloading.media.import.failed"));

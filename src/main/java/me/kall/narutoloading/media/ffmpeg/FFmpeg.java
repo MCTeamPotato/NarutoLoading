@@ -1,5 +1,6 @@
 package me.kall.narutoloading.media.ffmpeg;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.core.util.Executable;
 import me.kall.narutoloading.media.ffmpeg.data.AudioArgs;
 import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
@@ -12,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -19,6 +21,7 @@ public final class FFmpeg {
     private static final String VIDEO_ENTRIES = "stream=codec_type,width,height,r_frame_rate,avg_frame_rate,start_time:format=duration";
     private static final String AUDIO_ENTRIES = "stream=codec_type,channels,sample_rate,start_time:format=duration";
     private static final String MONO_ENTRIES = "stream=codec_type,channels";
+    private static final long PROBE_TIMEOUT_MILLIS = 15_000L;
 
     private static final String STREAM_CODEC_TYPE = "streams.stream.0.codec_type";
     private static final String STREAM_WIDTH = "streams.stream.0.width";
@@ -44,37 +47,37 @@ public final class FFmpeg {
 
         Map<String, String> values = this.probe(absPathStr, "v:0", VIDEO_ENTRIES);
         if (values == null) {
-            System.err.println("[NarutoLoading] FFprobe " + ffprobe + " returned no data for " + absPath + " or encounters exception during the process.");
+            NarutoLog.error("[NarutoLoading] FFprobe " + ffprobe + " returned no data for " + absPath + " or encounters exception during the process.");
             return null;
         }
 
         if (!"video".equals(values.get(STREAM_CODEC_TYPE))) {
-            System.err.println("[NarutoLoading] Video stream is not found in " + absPathStr);
+            NarutoLog.error("[NarutoLoading] Video stream is not found in " + absPathStr);
             return null;
         }
 
         double avg = parseRate(values.get(STREAM_AVG_FPS));
         double fps = avg > 0D && Double.isFinite(avg) ? avg : parseRate(values.get(STREAM_R_FPS));
         if (!(fps > 0D) || !Double.isFinite(fps)) {
-            System.err.println("[NarutoLoading] There is no usable frame rate for " + absPathStr);
+            NarutoLog.error("[NarutoLoading] There is no usable frame rate for " + absPathStr);
             return null;
         }
 
         int width = parseInteger(values, STREAM_WIDTH, -1);
         if (width <= 0) {
-            System.err.println("[NarutoLoading] There is no usable width for " + absPathStr);
+            NarutoLog.error("[NarutoLoading] There is no usable width for " + absPathStr);
             return null;
         }
 
         int height = parseInteger(values, STREAM_HEIGHT, -1);
         if (height <= 0) {
-            System.err.println("[NarutoLoading] There is no usable height for " + absPathStr);
+            NarutoLog.error("[NarutoLoading] There is no usable height for " + absPathStr);
             return null;
         }
 
         double duration = parseDouble(values, FORMAT_DURATION, Double.NaN);
         if (Double.isNaN(duration)) {
-            System.err.println("[NarutoLoading] There is no usable duration for " + absPathStr);
+            NarutoLog.error("[NarutoLoading] There is no usable duration for " + absPathStr);
             return null;
         }
 
@@ -91,35 +94,35 @@ public final class FFmpeg {
 
         Map<String, String> values = this.probe(absPathStr, "a:0", AUDIO_ENTRIES);
         if (values == null) {
-            System.err.println("[NarutoLoading] FFprobe " + ffprobe + " returned no data for " + absPath + " or encounters exception during the process.");
+            NarutoLog.error("[NarutoLoading] FFprobe " + ffprobe + " returned no data for " + absPath + " or encounters exception during the process.");
             return null;
         }
 
         if (!"audio".equals(values.get(STREAM_CODEC_TYPE))) {
-            System.err.println("[NarutoLoading] Audio stream is not found in " + absPathStr);
+            NarutoLog.error("[NarutoLoading] Audio stream is not found in " + absPathStr);
             return null;
         }
 
         int channelCount = parseInteger(values, STREAM_CHANNELS, -1);
         if (channelCount <= 0) {
-            System.err.println("[NarutoLoading] There is no usable channel count for " + absPathStr);
+            NarutoLog.error("[NarutoLoading] There is no usable channel count for " + absPathStr);
             return null;
         }
 
         int sampleRate = parseInteger(values, STREAM_SAMPLE_RATE, -1);
         if (sampleRate <= 0) {
-            System.err.println("[NarutoLoading] There is no usable sample rate for " + absPathStr);
+            NarutoLog.error("[NarutoLoading] There is no usable sample rate for " + absPathStr);
             return null;
         }
 
         if (channelCount > 2) {
-            System.err.println("[NarutoLoading] Unsupported OpenAL format for " + channelCount + " channel(s) in " + absPathStr);
+            NarutoLog.error("[NarutoLoading] Unsupported OpenAL format for " + channelCount + " channel(s) in " + absPathStr);
             return null;
         }
 
         double duration = parseDouble(values, FORMAT_DURATION, Double.NaN);
         if (Double.isNaN(duration)) {
-            System.err.println("[NarutoLoading] There is no usable duration for " + absPathStr);
+            NarutoLog.error("[NarutoLoading] There is no usable duration for " + absPathStr);
             return null;
         }
 
@@ -145,7 +148,7 @@ public final class FFmpeg {
             if (this.monoCheck(absOutputStr)) return absOutputStr;
 
             if (!absOutput.delete()) {
-                System.err.println("[NarutoLoading] Error deleting stale mono audio output " + absOutputStr);
+                NarutoLog.error("[NarutoLoading] Error deleting stale mono audio output " + absOutputStr);
                 return null;
             }
         }
@@ -158,12 +161,12 @@ public final class FFmpeg {
         try {
             absPath = Path.of(absPathStr);
         } catch (InvalidPathException exception) {
-            System.err.println("[NarutoLoading] " + absPathStr + " path string cannot be converted to a Path object: " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] " + absPathStr + " path string cannot be converted to a Path object: " + exception.getMessage());
             return null;
         }
 
         if (!Files.isRegularFile(absPath)) {
-            System.err.println("[NarutoLoading] " + absPathStr + " does not exist or is not a valid regular " + kind + " file.");
+            NarutoLog.error("[NarutoLoading] " + absPathStr + " does not exist or is not a valid regular " + kind + " file.");
             return null;
         }
 
@@ -180,7 +183,7 @@ public final class FFmpeg {
         String ffprobe = this.ffprobe.get();
         if (ffprobe == null) return null;
 
-        String output = Executable.runCommand(ffprobe, "-v", "quiet", "-select_streams", selector, "-show_entries", entries, "-of", "flat", absPathStr);
+        String output = Executable.runCommand(null, List.of(ffprobe, "-v", "quiet", "-select_streams", selector, "-show_entries", entries, "-of", "flat", absPathStr), PROBE_TIMEOUT_MILLIS);
         if (output == null || output.isEmpty()) return null;
 
         Map<String, String> values = new HashMap<>();

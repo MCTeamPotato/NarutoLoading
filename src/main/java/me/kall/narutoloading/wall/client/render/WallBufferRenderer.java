@@ -1,5 +1,6 @@
 package me.kall.narutoloading.wall.client.render;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -82,7 +83,7 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
         glBindFramebuffer(GL_FRAMEBUFFER, previousFramebuffer);
 
         if (status != GL_FRAMEBUFFER_COMPLETE) {
-            System.err.println("[NarutoLoading] Wall framebuffer is incomplete: " + status);
+            NarutoLog.error("[NarutoLoading] Wall framebuffer is incomplete: " + status);
             return;
         }
 

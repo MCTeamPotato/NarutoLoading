@@ -1,5 +1,6 @@
 package me.kall.narutoloading.client.ui.util;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import net.minecraft.Util;
 import org.jetbrains.annotations.NotNull;
 
@@ -17,13 +18,13 @@ public final class Folders {
         try {
             Files.createDirectories(folder);
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception creating " + folder + ": " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception creating " + folder + ": " + exception.getMessage());
         }
 
         try {
             Util.getPlatform().openFile(folder.toFile());
         } catch (Throwable throwable) {
-            System.err.println("[NarutoLoading] Exception opening " + folder + ": " + throwable.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception opening " + folder + ": " + throwable.getMessage());
         }
     }
 }

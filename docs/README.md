@@ -9,6 +9,9 @@
 | --- | --- | --- |
 | [DESIGN-REVIEW.md](DESIGN-REVIEW.md) | 现状审阅：模块划分、五条关键运行路径、设计强项、结构性风险与能力边界 | 接手/维护代码前先读 |
 | [ROADMAP.md](ROADMAP.md) | 未来演进：分阶段路线、每阶段设计要点、兼容与回滚策略、验收标准、ADR 简表 | 规划版本、决定下一步做什么 |
+| [ADMIN-WALLS-SCREEN.md](ADMIN-WALLS-SCREEN.md) | 管理员墙体管理屏幕的 UI 设计稿：入口、布局、动作、协议分步（M1–M3） | 实现管理界面前读 |
+| [VIDEO-CHROMATIC-LIGHTING.md](VIDEO-CHROMATIC-LIGHTING.md) | 视频沉浸式彩色光照：Lighto 动态光源 SPI、每帧/烘焙双路径、量化与重建预算 | 实现彩色光照前读 |
+| [BLOCK-LIGHT-INJECTION.md](BLOCK-LIGHT-INJECTION.md) | 客户端方块光照引擎注入评估：虚拟发射体、成本/风险、亮度 vs 亮度+颜色两条路线 | 决定真实光照方案时读 |
 
 ## 一页摘要
 
@@ -41,3 +44,6 @@ NarutoLoading 解决两件事：**把加载屏变成视频**，以及**在世界
 | 日期 | 变更 |
 | --- | --- |
 | 2026-12-17 | 初版：基于 `87dd877` 的全量源码审阅与演进路线 |
+| 2026-12-17 | 新增 `ADMIN-WALLS-SCREEN.md`（管理员墙体屏幕设计稿）；P0/P1 已落地 |
+| 2026-12-17 | 新增 `VIDEO-CHROMATIC-LIGHTING.md`（基于 Lighto 的视频彩色光照方案） |
+| 2026-12-17 | 新增 `BLOCK-LIGHT-INJECTION.md`（真实光照注入评估）；虚拟亮度方案已回退 |

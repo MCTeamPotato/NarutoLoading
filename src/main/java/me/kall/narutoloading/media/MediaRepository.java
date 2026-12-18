@@ -1,5 +1,6 @@
 package me.kall.narutoloading.media;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.media.ffmpeg.data.AudioArgs;
 import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
 import me.kall.narutoloading.core.util.GamePaths;
@@ -218,7 +219,7 @@ public final class MediaRepository {
             Files.createDirectories(directory);
             if (!source.toAbsolutePath().normalize().equals(target.toAbsolutePath().normalize())) Files.copy(source, target);
         } catch (IOException exception) {
-            System.err.println("[NarutoLoading] Exception copying " + source + " to " + target + ": " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception copying " + source + " to " + target + ": " + exception.getMessage());
             return null;
         }
 
@@ -255,8 +256,7 @@ public final class MediaRepository {
                 try {
                     this.rebuild();
                 } catch (Throwable throwable) {
-                    System.err.println("[NarutoLoading] Exception scanning media sources: " + throwable.getMessage());
-                    throwable.printStackTrace(System.err);
+                    NarutoLog.error("Exception scanning media sources: " + throwable.getMessage(), throwable);
                 } finally {
                     this.scanning.set(false);
                 }
@@ -272,7 +272,7 @@ public final class MediaRepository {
         try {
             this.executor.execute(task);
         } catch (RuntimeException exception) {
-            System.err.println("[NarutoLoading] Exception scheduling a media rescan: " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception scheduling a media rescan: " + exception.getMessage());
         }
     }
 
@@ -297,7 +297,7 @@ public final class MediaRepository {
             }
 
             if (video == null && audio == null) {
-                if (this.warned.add("unusable:" + group.name())) System.err.println("[NarutoLoading] Skipping unusable media source '" + group.name() + "'.");
+                if (this.warned.add("unusable:" + group.name())) NarutoLog.error("[NarutoLoading] Skipping unusable media source '" + group.name() + "'.");
                 continue;
             }
 

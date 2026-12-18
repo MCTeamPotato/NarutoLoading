@@ -1,5 +1,6 @@
 package me.kall.narutoloading.playback.produce;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.core.util.GamePaths;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,14 +40,14 @@ public final class ErrorLog {
                     gzipOutputStream.write(buffer, 0, len);
                 }
             } catch (IOException e) {
-                System.err.println("[NarutoLoading] Failed to compress old error log: " + e.getMessage());
+                NarutoLog.error("[NarutoLoading] Failed to compress old error log: " + e.getMessage());
                 return null;
             }
 
             try {
                 Files.delete(FILE.toPath());
             } catch (IOException e) {
-                System.err.println("[NarutoLoading] Failed to delete old error log: " + e.getMessage());
+                NarutoLog.error("[NarutoLoading] Failed to delete old error log: " + e.getMessage());
                 return null;
             }
         }
@@ -54,7 +55,7 @@ public final class ErrorLog {
         try {
             FILE.createNewFile();
         } catch (IOException e) {
-            System.err.println("[NarutoLoading] Failed to create new error log: " + e.getMessage());
+            NarutoLog.error("[NarutoLoading] Failed to create new error log: " + e.getMessage());
             return null;
         }
 

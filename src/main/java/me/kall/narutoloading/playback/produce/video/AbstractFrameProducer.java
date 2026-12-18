@@ -1,5 +1,6 @@
 package me.kall.narutoloading.playback.produce.video;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
 import me.kall.narutoloading.config.NarutoConfig;
 import me.kall.narutoloading.playback.produce.AbstractProducer;
@@ -214,7 +215,7 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
     }
 
     private void reportTimeCosts(String reason) {
-        System.err.println("[NarutoLoading] Time costs (" + reason + "): " + this.onBuiltCosts.describe() + " | " + this.loopCosts.describe());
+        NarutoLog.error("[NarutoLoading] Time costs (" + reason + "): " + this.onBuiltCosts.describe() + " | " + this.loopCosts.describe());
         this.onBuiltCosts.reset();
         this.loopCosts.reset();
     }
@@ -249,7 +250,7 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
                     this.ready.set(true);
                 }
             }, waitExecutor).whenComplete((unused, throwable) -> {
-                if (throwable != null) System.err.println("[NarutoLoading] Video warmup task failed: " + throwable.getMessage());
+                if (throwable != null) NarutoLog.error("[NarutoLoading] Video warmup task failed: " + throwable.getMessage());
                 waitExecutor.shutdown();
                 this.waitExecutor.set(null);
             });

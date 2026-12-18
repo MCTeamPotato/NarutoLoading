@@ -1,5 +1,6 @@
 package me.kall.narutoloading.playback.produce.audio;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import me.kall.narutoloading.media.ffmpeg.data.AudioArgs;
 import me.kall.narutoloading.playback.produce.AbstractProducer;
 import org.jetbrains.annotations.NotNull;
@@ -165,7 +166,7 @@ public final class AudioProducer extends AbstractProducer {
     }
 
     private static void reportDeviceFailure() {
-        if (DEVICE_FAILURE_REPORTED.compareAndSet(false, true)) System.err.println("[NarutoLoading] Could not open an OpenAL device or context; audio is disabled. Further OpenAL failures are not logged.");
+        if (DEVICE_FAILURE_REPORTED.compareAndSet(false, true)) NarutoLog.error("[NarutoLoading] Could not open an OpenAL device or context; audio is disabled. Further OpenAL failures are not logged.");
     }
 
     private void queue(int source, @NotNull ByteBuffer direct, byte[] chunk, int read) {

@@ -1,5 +1,6 @@
 package me.kall.narutoloading.media.ffmpeg.data;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -15,7 +16,7 @@ public record AudioArgs(String absPath, int channels, int sampleRate, double sta
         this.startSec = startSec;
         this.duration = duration;
 
-        System.out.println("[NarutoLoading] AudioArgs created. Path: " + this.absPath + ". Channels: " + this.channels + ". Sample Rate: " + this.sampleRate + ". Duration: " + this.duration + " seconds. Start Offset: " + this.startSec + " seconds.");
+        NarutoLog.info("[NarutoLoading] AudioArgs created. Path: " + this.absPath + ". Channels: " + this.channels + ". Sample Rate: " + this.sampleRate + ". Duration: " + this.duration + " seconds. Start Offset: " + this.startSec + " seconds.");
     }
 
     @Override
@@ -50,7 +51,7 @@ public record AudioArgs(String absPath, int channels, int sampleRate, double sta
                     Double.parseDouble(args[4].split(":")[1])
             );
         } catch (Exception exception) {
-            System.err.println("[NarutoLoading] Exception parsing audio args " + audioArgsStr + ": " + exception.getMessage());
+            NarutoLog.error("[NarutoLoading] Exception parsing audio args " + audioArgsStr + ": " + exception.getMessage());
             return null;
         }
     }

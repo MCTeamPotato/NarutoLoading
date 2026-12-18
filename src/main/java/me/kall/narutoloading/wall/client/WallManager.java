@@ -91,6 +91,9 @@ public final class WallManager {
         boolean mediaChanged = !current.media().equals(wall.media());
         current.settings().media(wall.media());
         current.settings().volume(wall.volume());
+        current.settings().owner(wall.settings().owner());
+        current.settings().createdAt(wall.settings().createdAt());
+        current.settings().updatedBy(wall.settings().updatedBy());
 
         if (!mediaChanged) return;
 

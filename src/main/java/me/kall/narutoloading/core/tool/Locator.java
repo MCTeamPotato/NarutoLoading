@@ -1,5 +1,6 @@
 package me.kall.narutoloading.core.tool;
 
+import me.kall.narutoloading.core.util.log.NarutoLog;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
@@ -47,7 +48,7 @@ public final class Locator {
                 stream.filter(Files::isRegularFile)
                         .forEach(path -> entries.putIfAbsent(key(path.getFileName().toString()), path.toAbsolutePath().toString()));
             } catch (IOException | UncheckedIOException exception) {
-                System.err.println("[NarutoLoading] Exception searching " + directory + ": " + exception.getMessage());
+                NarutoLog.error("[NarutoLoading] Exception searching " + directory + ": " + exception.getMessage());
             }
 
             return entries;
@@ -69,7 +70,7 @@ public final class Locator {
             if (configuredDir.isAbsolute()) {
                 located = index.find(configuredDir, target);
             } else {
-                System.err.println("[NarutoLoading] Configured directory for " + target + " must be absolute: " + configuredDir);
+                NarutoLog.error("[NarutoLoading] Configured directory for " + target + " must be absolute: " + configuredDir);
             }
         }
 
@@ -83,9 +84,9 @@ public final class Locator {
         if (located == null) located = index.find(gameDir, target);
 
         if (located == null) {
-            System.err.println("[NarutoLoading] Cannot find executable " + target + (configuredDir == null || configuredDir.toString().isEmpty() ? "" : " in " + configuredDir) + ", system PATH, or " + gameDir + " (depth " + SEARCH_DEPTH + ")");
+            NarutoLog.error("[NarutoLoading] Cannot find executable " + target + (configuredDir == null || configuredDir.toString().isEmpty() ? "" : " in " + configuredDir) + ", system PATH, or " + gameDir + " (depth " + SEARCH_DEPTH + ")");
         } else {
-            System.out.println("[NarutoLoading] Located executable " + target + " at " + located);
+            NarutoLog.info("[NarutoLoading] Located executable " + target + " at " + located);
         }
 
         return located;

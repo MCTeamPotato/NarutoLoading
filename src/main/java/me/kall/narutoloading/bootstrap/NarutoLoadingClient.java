@@ -6,12 +6,17 @@ import it.unimi.dsi.fastutil.objects.Object2LongMaps;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import me.kall.narutoloading.NarutoLoading;
 import me.kall.narutoloading.client.input.NarutoKeys;
+import me.kall.narutoloading.client.light.VideoLightSupport;
 import me.kall.narutoloading.client.overlay.Substitution;
 import me.kall.narutoloading.client.fade.FadeCenter;
 import me.kall.narutoloading.client.ui.NarutoScreen;
 import me.kall.narutoloading.client.input.PasteListener;
+import me.kall.narutoloading.network.Capability;
+import me.kall.narutoloading.network.NarutoNetwork;
+import me.kall.narutoloading.network.message.CapabilityMessage;
 import me.kall.narutoloading.playback.early.EarlySessionHandoff;
 import me.kall.narutoloading.wall.client.WallDebugCommand;
+import me.kall.narutoloading.wall.client.ClientWallPolicy;
 import me.kall.narutoloading.wall.client.cull.SurfaceTracker;
 import me.kall.narutoloading.wall.client.WallManager;
 import me.kall.narutoloading.wall.client.render.WallRenderer;
@@ -56,6 +61,7 @@ public class NarutoLoadingClient {
 
         PasteListener.tick();
         WallManager.tick();
+        VideoLightSupport.tick();
 
         if (System.nanoTime() - MAP_LAST_CHANGED.get() >= KEY_MAP_CLEAR_NANOS) KEY_LAST_PRESS.clear();
     }
@@ -74,11 +80,14 @@ public class NarutoLoadingClient {
     @SubscribeEvent
     public static void logOut(ClientPlayerNetworkEvent.@NotNull LoggingOut event) {
         WallManager.clearRemote();
+        ClientWallPolicy.reset();
+        VideoLightSupport.shutdown();
     }
 
     @SubscribeEvent
     public static void stopEarlySession(ClientPlayerNetworkEvent.@NotNull LoggingIn event) {
         Minecraft.getInstance().execute(EarlySessionHandoff::stop);
+        NarutoNetwork.CHANNEL.sendToServer(new CapabilityMessage(Capability.client()));
     }
 
     @SubscribeEvent
