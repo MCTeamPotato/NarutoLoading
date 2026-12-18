@@ -8,51 +8,52 @@ import net.minecraft.client.MouseHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntSupplier;
 
 public final class FadeCenter {
     private static final MousePos LAST_MOUSE = new MousePos();
 
-    private static volatile @Nullable BooleanSupplier previewEnabled;
-    private static volatile @Nullable IntSupplier previewTicks;
-    private static volatile @Nullable IntSupplier previewFadeOutStep;
-    private static volatile @Nullable IntSupplier previewFadeInStep;
+    private static final AtomicReference<@Nullable BooleanSupplier> PREVIEW_ENABLED = new AtomicReference<>();
+    private static final AtomicReference<@Nullable IntSupplier> PREVIEW_TICKS = new AtomicReference<>();
+    private static final AtomicReference<@Nullable IntSupplier> PREVIEW_FADE_OUT_STEP = new AtomicReference<>();
+    private static final AtomicReference<@Nullable IntSupplier> PREVIEW_FADE_IN_STEP = new AtomicReference<>();
 
     private static int stopTicks = 0;
     private static int fadeAlpha = 100;
 
     public static void preview(@NotNull BooleanSupplier enabled, @NotNull IntSupplier ticksBeforeFade, @NotNull IntSupplier fadeOutStep, @NotNull IntSupplier fadeInStep) {
-        previewEnabled = enabled;
-        previewTicks = ticksBeforeFade;
-        previewFadeOutStep = fadeOutStep;
-        previewFadeInStep = fadeInStep;
+        PREVIEW_ENABLED.set(enabled);
+        PREVIEW_TICKS.set(ticksBeforeFade);
+        PREVIEW_FADE_OUT_STEP.set(fadeOutStep);
+        PREVIEW_FADE_IN_STEP.set(fadeInStep);
     }
 
     public static void clearPreview() {
-        previewEnabled = null;
-        previewTicks = null;
-        previewFadeOutStep = null;
-        previewFadeInStep = null;
+        PREVIEW_ENABLED.set(null);
+        PREVIEW_TICKS.set(null);
+        PREVIEW_FADE_OUT_STEP.set(null);
+        PREVIEW_FADE_IN_STEP.set(null);
     }
 
     public static boolean enabled() {
-        BooleanSupplier preview = previewEnabled;
+        BooleanSupplier preview = PREVIEW_ENABLED.get();
         return preview == null ? NarutoConfig.fadable() : preview.getAsBoolean();
     }
 
     public static int ticksBeforeFade() {
-        IntSupplier preview = previewTicks;
+        IntSupplier preview = PREVIEW_TICKS.get();
         return preview == null ? NarutoConfig.ticksBeforeFade() : preview.getAsInt();
     }
 
     public static int fadeOutStep() {
-        IntSupplier preview = previewFadeOutStep;
+        IntSupplier preview = PREVIEW_FADE_OUT_STEP.get();
         return preview == null ? NarutoConfig.fadeOutStep() : preview.getAsInt();
     }
 
     public static int fadeInStep() {
-        IntSupplier preview = previewFadeInStep;
+        IntSupplier preview = PREVIEW_FADE_IN_STEP.get();
         return preview == null ? NarutoConfig.fadeInStep() : preview.getAsInt();
     }
 

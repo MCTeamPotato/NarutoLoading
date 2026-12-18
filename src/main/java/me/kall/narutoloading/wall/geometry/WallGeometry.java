@@ -17,14 +17,71 @@ public final class WallGeometry {
             double bottomToX, double bottomToY, double bottomToZ, float u1, float v1,
             double topToX, double topToY, double topToZ, float u2, float v2,
             double topFromX, double topFromY, double topFromZ, float u3, float v3
-    ) {}
+    ) {
+        @Override
+        public int hashCode() {
+            int hash = Double.hashCode(this.normalX);
+            hash = 31 * hash + Double.hashCode(this.normalY);
+            hash = 31 * hash + Double.hashCode(this.normalZ);
+            hash = 31 * hash + Double.hashCode(this.bottomFromX);
+            hash = 31 * hash + Double.hashCode(this.bottomFromY);
+            hash = 31 * hash + Double.hashCode(this.bottomFromZ);
+            hash = 31 * hash + Float.hashCode(this.u0);
+            hash = 31 * hash + Float.hashCode(this.v0);
+            hash = 31 * hash + Double.hashCode(this.bottomToX);
+            hash = 31 * hash + Double.hashCode(this.bottomToY);
+            hash = 31 * hash + Double.hashCode(this.bottomToZ);
+            hash = 31 * hash + Float.hashCode(this.u1);
+            hash = 31 * hash + Float.hashCode(this.v1);
+            hash = 31 * hash + Double.hashCode(this.topToX);
+            hash = 31 * hash + Double.hashCode(this.topToY);
+            hash = 31 * hash + Double.hashCode(this.topToZ);
+            hash = 31 * hash + Float.hashCode(this.u2);
+            hash = 31 * hash + Float.hashCode(this.v2);
+            hash = 31 * hash + Double.hashCode(this.topFromX);
+            hash = 31 * hash + Double.hashCode(this.topFromY);
+            hash = 31 * hash + Double.hashCode(this.topFromZ);
+            hash = 31 * hash + Float.hashCode(this.u3);
+            hash = 31 * hash + Float.hashCode(this.v3);
+            return hash;
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (this == obj) return true;
+            if (!(obj instanceof Coords other)) return false;
+            return Double.compare(this.normalX, other.normalX) == 0
+                    && Double.compare(this.normalY, other.normalY) == 0
+                    && Double.compare(this.normalZ, other.normalZ) == 0
+                    && Double.compare(this.bottomFromX, other.bottomFromX) == 0
+                    && Double.compare(this.bottomFromY, other.bottomFromY) == 0
+                    && Double.compare(this.bottomFromZ, other.bottomFromZ) == 0
+                    && Float.compare(this.u0, other.u0) == 0
+                    && Float.compare(this.v0, other.v0) == 0
+                    && Double.compare(this.bottomToX, other.bottomToX) == 0
+                    && Double.compare(this.bottomToY, other.bottomToY) == 0
+                    && Double.compare(this.bottomToZ, other.bottomToZ) == 0
+                    && Float.compare(this.u1, other.u1) == 0
+                    && Float.compare(this.v1, other.v1) == 0
+                    && Double.compare(this.topToX, other.topToX) == 0
+                    && Double.compare(this.topToY, other.topToY) == 0
+                    && Double.compare(this.topToZ, other.topToZ) == 0
+                    && Float.compare(this.u2, other.u2) == 0
+                    && Float.compare(this.v2, other.v2) == 0
+                    && Double.compare(this.topFromX, other.topFromX) == 0
+                    && Double.compare(this.topFromY, other.topFromY) == 0
+                    && Double.compare(this.topFromZ, other.topFromZ) == 0
+                    && Float.compare(this.u3, other.u3) == 0
+                    && Float.compare(this.v3, other.v3) == 0;
+        }
+    }
 
     private static final double OFFSET = 0.005D;
 
     private WallGeometry() {}
 
-    @Contract("_, _ -> new")
-    public static WallGeometry.@NotNull Coords computeCoords(@NotNull Wall wall, @NotNull Camera camera) {
+    @Contract("_, _, _, _ -> new")
+    public static WallGeometry.@NotNull Coords computeCoords(@NotNull Wall wall, @NotNull Camera camera, int videoWidth, int videoHeight) {
         Vec3 camVec = camera.getPosition();
         Vector3f upVec = camera.getUpVector();
 
@@ -35,7 +92,7 @@ public final class WallGeometry {
         int minX = shape.minX(), minY = shape.minY(), minZ = shape.minZ();
         int maxX = shape.maxX(), maxY = shape.maxY(), maxZ = shape.maxZ();
 
-        double[] corners = shape.sortedCorners(camX, camY, camZ, upVec);
+        double[] corners = shape.sortedCorners(camX, camY, camZ, videoWidth, videoHeight);
 
         double bottomFromX = corners[0], bottomFromY = corners[1], bottomFromZ = corners[2];
         double bottomToX = corners[3], bottomToY = corners[4], bottomToZ = corners[5];

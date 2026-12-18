@@ -1,6 +1,7 @@
 package me.kall.narutoloading.playback.produce;
 
 import me.kall.narutoloading.core.util.log.NarutoLog;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
@@ -8,10 +9,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 public abstract class AbstractProducer {
     private static final File PRODUCER_ERROR_LOG = ErrorLog.initialize();
+    private static final AtomicInteger SEQUENCE = new AtomicInteger();
 
     public final AtomicBoolean off = new AtomicBoolean(true);
 
@@ -22,9 +25,22 @@ public abstract class AbstractProducer {
     private final ProcessRunner runner = new ProcessRunner();
     private final AtomicReference<Runnable> warmListener = new AtomicReference<>();
 
+    private final int id = SEQUENCE.incrementAndGet();
+    private String label = "Unknown";
+
     protected abstract @Nullable String[] setCommand(double seekTo);
 
     protected abstract void forInput(InputStream input) throws IOException, InterruptedException;
+
+    protected abstract String role();
+
+    public void label(@NotNull String label) {
+        this.label = label;
+    }
+
+    protected @NotNull String threadName(@NotNull String role) {
+        return "NarutoLoading-" + this.label + "-" + role + "#" + this.id;
+    }
 
     public void setup(double seekTo) {
         String[] command = this.setCommand(seekTo);
@@ -33,7 +49,7 @@ public abstract class AbstractProducer {
         this.off.set(false);
         this.onSetup(seekTo);
 
-        this.runner.start(command, PRODUCER_ERROR_LOG, this::forInput, throwable -> {
+        this.runner.start(this.threadName(this.role()), command, PRODUCER_ERROR_LOG, this::forInput, throwable -> {
             if (this.off.get()) return;
             NarutoLog.error("[NarutoLoading] Exception during " + Arrays.toString(command) + " execution: " + throwable.getMessage());
         });

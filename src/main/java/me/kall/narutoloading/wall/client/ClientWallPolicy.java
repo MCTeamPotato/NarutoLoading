@@ -10,30 +10,32 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * 客户端侧的治理策略快照，只用来决定 UI 是否置灰；一切写操作仍由服务端判定。
  */
 public final class ClientWallPolicy {
-    private static volatile String policy = "owner";
-    private static volatile boolean allowPublicEdit = true;
-    private static volatile boolean allowPublicClean = true;
-    private static volatile boolean admin;
+    private static final AtomicReference<String> POLICY = new AtomicReference<>("owner");
+    private static final AtomicBoolean ALLOW_PUBLIC_EDIT = new AtomicBoolean(true);
+    private static final AtomicBoolean ALLOW_PUBLIC_CLEAN = new AtomicBoolean(true);
+    private static final AtomicBoolean ADMIN = new AtomicBoolean();
 
     private ClientWallPolicy() {}
 
     public static void apply(@NotNull WallPolicyMessage message) {
-        policy = message.policy();
-        allowPublicEdit = message.allowPublicEdit();
-        allowPublicClean = message.allowPublicClean();
-        admin = message.admin();
+        POLICY.set(message.policy());
+        ALLOW_PUBLIC_EDIT.set(message.allowPublicEdit());
+        ALLOW_PUBLIC_CLEAN.set(message.allowPublicClean());
+        ADMIN.set(message.admin());
     }
 
     public static void reset() {
-        policy = "owner";
-        allowPublicEdit = true;
-        allowPublicClean = true;
-        admin = false;
+        POLICY.set("owner");
+        ALLOW_PUBLIC_EDIT.set(true);
+        ALLOW_PUBLIC_CLEAN.set(true);
+        ADMIN.set(false);
     }
 
     public static boolean canEdit(@NotNull Wall wall) {
@@ -45,7 +47,7 @@ public final class ClientWallPolicy {
     }
 
     public static boolean isAdmin() {
-        return admin;
+        return ADMIN.get();
     }
 
     public static @Nullable String ownerName(@Nullable Wall wall) {
@@ -78,14 +80,14 @@ public final class ClientWallPolicy {
     }
 
     private static boolean allowed(@NotNull Wall wall, boolean cleaning) {
-        if (admin) return true;
+        if (ADMIN.get()) return true;
 
         String owner = wall.settings().owner();
         String self = self();
 
-        switch (policy) {
+        switch (POLICY.get()) {
             case "open" -> {
-                return cleaning ? allowPublicClean : allowPublicEdit;
+                return cleaning ? ALLOW_PUBLIC_CLEAN.get() : ALLOW_PUBLIC_EDIT.get();
             }
             case "permission" -> {
                 return false;

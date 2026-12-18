@@ -9,6 +9,7 @@ import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class ServerConfig {
     public static final String WALL_BLOCKS = "wallBlocks";
@@ -31,14 +32,14 @@ public final class ServerConfig {
 
     private static final String DEFAULT_WALL_BLOCKS = "minecraft:stone,minecraft:stone_bricks,minecraft:chiseled_stone_bricks,minecraft:smooth_stone,minecraft:quartz_block,minecraft:white_concrete,minecraft:iron_block,minecraft:glass";
 
-    private static volatile Config CONFIG = create();
-    private static volatile Set<String> WALL_BLOCK_SET = parseBlocks(CONFIG.getString(WALL_BLOCKS, DEFAULT_WALL_BLOCKS));
+    private static final AtomicReference<Config> CONFIG = new AtomicReference<>(create());
+    private static final AtomicReference<Set<String>> WALL_BLOCK_SET = new AtomicReference<>(parseBlocks(CONFIG.get().getString(WALL_BLOCKS, DEFAULT_WALL_BLOCKS)));
 
     private ServerConfig() {}
 
     public static synchronized void reload() {
-        CONFIG = create();
-        WALL_BLOCK_SET = parseBlocks(CONFIG.getString(WALL_BLOCKS, DEFAULT_WALL_BLOCKS));
+        CONFIG.set(create());
+        WALL_BLOCK_SET.set(parseBlocks(CONFIG.get().getString(WALL_BLOCKS, DEFAULT_WALL_BLOCKS)));
         NarutoLog.info("Reloaded the server config.");
     }
 
@@ -53,17 +54,18 @@ public final class ServerConfig {
 
     private static @NotNull Config.Builder defaults(@NotNull Config.Builder builder) {
         return builder.prefix("narutoloading.server.")
-                .header("NarutoLoading server settings.\n"
-                        + "wallBlocks: comma separated block ids that may form a wall frame.\n"
-                        + "builderItem: item id used to select wall corners while sneaking.\n"
-                        + "wallPolicy: open | owner | permission. Who may edit, remove or clean a wall.\n"
-                        + "  open = anyone in range, owner = only the builder or an admin, permission = only admins.\n"
-                        + "maxWallsPerPlayer: max walls one player may own, 0 disables the limit.\n"
-                        + "maxAreaPerPlayer: max total wall area one player may own, 0 disables the limit.\n"
-                        + "createCooldownSeconds: minimum seconds between two wall creations by the same player, 0 disables it.\n"
-                        + "allowPublicEdit: with wallPolicy=open, allow non-owners to edit and remove walls.\n"
-                        + "allowPublicClean: with wallPolicy=open, allow non-owners to clean walls.\n"
-                        + "adminPermissionLevel: permission level treated as wall admin.")
+                .header("""
+                        NarutoLoading server settings.
+                        wallBlocks: comma separated block ids that may form a wall frame.
+                        builderItem: item id used to select wall corners while sneaking.
+                        wallPolicy: open | owner | permission. Who may edit, remove or clean a wall.
+                          open = anyone in range, owner = only the builder or an admin, permission = only admins.
+                        maxWallsPerPlayer: max walls one player may own, 0 disables the limit.
+                        maxAreaPerPlayer: max total wall area one player may own, 0 disables the limit.
+                        createCooldownSeconds: minimum seconds between two wall creations by the same player, 0 disables it.
+                        allowPublicEdit: with wallPolicy=open, allow non-owners to edit and remove walls.
+                        allowPublicClean: with wallPolicy=open, allow non-owners to clean walls.
+                        adminPermissionLevel: permission level treated as wall admin.""")
                 .defaultValue(WALL_BLOCKS, DEFAULT_WALL_BLOCKS)
                 .defaultValue(BUILDER_ITEM, "minecraft:stick")
                 .defaultValue(WALL_MAX_SIDE, 64)
@@ -79,56 +81,56 @@ public final class ServerConfig {
     }
 
     public static @NotNull Set<String> wallBlocks() {
-        return WALL_BLOCK_SET;
+        return WALL_BLOCK_SET.get();
     }
 
     public static @NotNull String builderItem() {
-        return CONFIG.getString(BUILDER_ITEM, "minecraft:stick").trim().toLowerCase(Locale.ROOT);
+        return CONFIG.get().getString(BUILDER_ITEM, "minecraft:stick").trim().toLowerCase(Locale.ROOT);
     }
 
     public static int wallMaxSide() {
-        return Math.max(1, CONFIG.getInt(WALL_MAX_SIDE, 64));
+        return Math.max(1, CONFIG.get().getInt(WALL_MAX_SIDE, 64));
     }
 
     public static int wallMaxArea() {
-        return Math.max(1, CONFIG.getInt(WALL_MAX_AREA, 2048));
+        return Math.max(1, CONFIG.get().getInt(WALL_MAX_AREA, 2048));
     }
 
     public static int editDistance() {
-        return Math.max(1, CONFIG.getInt(EDIT_DISTANCE, 64));
+        return Math.max(1, CONFIG.get().getInt(EDIT_DISTANCE, 64));
     }
 
     /**
      * @return {@link #POLICY_OPEN}、{@link #POLICY_OWNER} 或 {@link #POLICY_PERMISSION}；无法识别时回退 {@link #POLICY_OWNER}
      */
     public static @NotNull String wallPolicy() {
-        String value = CONFIG.getString(WALL_POLICY, POLICY_OWNER).trim().toLowerCase(Locale.ROOT);
+        String value = CONFIG.get().getString(WALL_POLICY, POLICY_OWNER).trim().toLowerCase(Locale.ROOT);
         if (value.equals(POLICY_OPEN) || value.equals(POLICY_PERMISSION) || value.equals(POLICY_OWNER)) return value;
         return POLICY_OWNER;
     }
 
     public static int maxWallsPerPlayer() {
-        return Math.max(0, CONFIG.getInt(MAX_WALLS_PER_PLAYER, 0));
+        return Math.max(0, CONFIG.get().getInt(MAX_WALLS_PER_PLAYER, 0));
     }
 
     public static int maxAreaPerPlayer() {
-        return Math.max(0, CONFIG.getInt(MAX_AREA_PER_PLAYER, 0));
+        return Math.max(0, CONFIG.get().getInt(MAX_AREA_PER_PLAYER, 0));
     }
 
     public static int createCooldownSeconds() {
-        return Math.max(0, CONFIG.getInt(CREATE_COOLDOWN_SECONDS, 0));
+        return Math.max(0, CONFIG.get().getInt(CREATE_COOLDOWN_SECONDS, 0));
     }
 
     public static boolean allowPublicEdit() {
-        return CONFIG.getBoolean(ALLOW_PUBLIC_EDIT, true);
+        return CONFIG.get().getBoolean(ALLOW_PUBLIC_EDIT, true);
     }
 
     public static boolean allowPublicClean() {
-        return CONFIG.getBoolean(ALLOW_PUBLIC_CLEAN, true);
+        return CONFIG.get().getBoolean(ALLOW_PUBLIC_CLEAN, true);
     }
 
     public static int adminPermissionLevel() {
-        return Math.max(0, Math.min(4, CONFIG.getInt(ADMIN_PERMISSION_LEVEL, 2)));
+        return Math.max(0, Math.min(4, CONFIG.get().getInt(ADMIN_PERMISSION_LEVEL, 2)));
     }
 
     private static @NotNull @UnmodifiableView Set<String> parseBlocks(@NotNull String value) {

@@ -58,6 +58,11 @@ public abstract class ClientUiTV<T> extends AbstractTV<T> {
     }
 
     @Override
+    protected @NotNull String label() {
+        return "Ui";
+    }
+
+    @Override
     public @Nullable VideoArgs newVideoArgs() {
         return this.media.peekVideo();
     }

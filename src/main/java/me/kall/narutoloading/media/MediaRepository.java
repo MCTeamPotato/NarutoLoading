@@ -25,6 +25,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -63,10 +65,10 @@ public final class MediaRepository {
     });
 
     private final AtomicBoolean scanning = new AtomicBoolean();
-    private volatile long lastScanStart = 0L;
-    private volatile boolean everScanned = false;
+    private final AtomicLong lastScanStart = new AtomicLong();
+    private final AtomicBoolean everScanned = new AtomicBoolean();
 
-    private volatile List<Media> ready = List.of();
+    private final AtomicReference<List<Media>> ready = new AtomicReference<>(List.of());
 
     private final Map<Path, Probed<VideoArgs>> videoCache = new ConcurrentHashMap<>();
     private final Map<Path, Probed<AudioArgs>> audioCache = new ConcurrentHashMap<>();
@@ -101,7 +103,7 @@ public final class MediaRepository {
     }
 
     public @NotNull List<Media> all() {
-        return this.ready;
+        return this.ready.get();
     }
 
     /**
@@ -116,7 +118,7 @@ public final class MediaRepository {
 
     public boolean select(@NotNull String name) {
         synchronized (this.lock) {
-            for (Media media : this.ready) {
+            for (Media media : this.ready.get()) {
                 if (media.name().equalsIgnoreCase(name)) {
                     this.current = media;
                     this.lastName = media.name();
@@ -129,7 +131,7 @@ public final class MediaRepository {
     }
 
     public @Nullable Media find(@NotNull String name) {
-        for (Media media : this.ready) {
+        for (Media media : this.ready.get()) {
             if (media.name().equalsIgnoreCase(name)) return media;
         }
 
@@ -140,7 +142,7 @@ public final class MediaRepository {
         if (absPath == null || absPath.isBlank()) return;
 
         synchronized (this.lock) {
-            for (Media media : this.ready) {
+            for (Media media : this.ready.get()) {
                 if (media.video() != null && media.video().absPath().equals(absPath)) {
                     this.current = media;
                     this.lastName = media.name();
@@ -194,7 +196,7 @@ public final class MediaRepository {
 
     private void select() {
         List<Media> candidates = new ArrayList<>();
-        for (Media media : this.ready) {
+        for (Media media : this.ready.get()) {
             if (exists(media)) candidates.add(media);
         }
 
@@ -242,14 +244,14 @@ public final class MediaRepository {
 
     private void refresh(boolean force, @Nullable Runnable onDone) {
         long now = System.nanoTime();
-        if (!force && this.everScanned && now - this.lastScanStart < IDLE_RESCAN_NANOS) return;
+        if (!force && this.everScanned.get() && now - this.lastScanStart.get() < IDLE_RESCAN_NANOS) return;
         if (!this.scanning.compareAndSet(false, true)) {
             if (onDone != null) this.submit(() -> this.refresh(true, onDone));
             return;
         }
 
-        this.everScanned = true;
-        this.lastScanStart = now;
+        this.everScanned.set(true);
+        this.lastScanStart.set(now);
 
         try {
             this.executor.execute(() -> {
@@ -307,13 +309,13 @@ public final class MediaRepository {
         this.videoCache.keySet().retainAll(seen);
         this.audioCache.keySet().retainAll(seen);
 
-        this.ready = List.copyOf(result);
+        this.ready.set(List.copyOf(result));
 
         String pending = this.pendingPath;
 
         if (pending != null) {
             synchronized (this.lock) {
-                for (Media media : this.ready) {
+                for (Media media : this.ready.get()) {
                     if (media.video() != null && media.video().absPath().equals(pending)) {
                         this.current = media;
                         this.lastName = media.name();

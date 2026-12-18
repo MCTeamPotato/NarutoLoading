@@ -18,7 +18,7 @@ public final class NarutoLoadingSetup {
         event.enqueueWork(NarutoNetwork::register);
 
         if (Integration.DUPLICATIONLESS) {
-            event.enqueueWork(() -> MinecraftForge.EVENT_BUS.register(new WallBlockChanges()));
+            event.enqueueWork(() -> MinecraftForge.EVENT_BUS.addListener(WallBlockChanges::blockChange));
         }
     }
 }

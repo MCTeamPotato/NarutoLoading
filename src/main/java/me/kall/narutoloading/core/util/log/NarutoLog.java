@@ -2,39 +2,38 @@ package me.kall.narutoloading.core.util.log;
 
 import org.jetbrains.annotations.NotNull;
 
+import java.util.concurrent.atomic.AtomicReference;
+
 public final class NarutoLog {
-    private static volatile ILogger logger = new ILogger() {};
+    private static final AtomicReference<ILogger> LOGGER = new AtomicReference<>(new ILogger() {});
 
     private NarutoLog() {}
 
     public static void setLogger(@NotNull ILogger logger) {
-        NarutoLog.logger = logger;
+        NarutoLog.LOGGER.set(logger);
     }
 
     public static void info(String message) {
-        logger.info(message);
+        LOGGER.get().info(message);
     }
 
     public static void warn(String message) {
-        logger.warn(message);
+        LOGGER.get().warn(message);
     }
 
     public static void error(String message) {
-        logger.error(message);
+        LOGGER.get().error(message);
     }
 
     public static void error(String message, Throwable throwable) {
-        logger.error(message, throwable);
+        LOGGER.get().error(message, throwable);
     }
 
     public static void debug(String message) {
-        logger.debug(message);
+        LOGGER.get().debug(message);
     }
 
-    /**
-     * 记录墙的治理操作（创建、改片、删除、清空）。始终写入，不受调试开关影响。
-     */
     public static void audit(String message) {
-        logger.audit(message);
+        LOGGER.get().audit(message);
     }
 }

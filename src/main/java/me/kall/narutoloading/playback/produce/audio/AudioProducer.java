@@ -65,6 +65,11 @@ public final class AudioProducer extends AbstractProducer {
     }
 
     @Override
+    protected String role() {
+        return "Audio";
+    }
+
+    @Override
     protected String @Nullable [] setCommand(double seekTo) {
         if (this.ffmpeg == null) return null;
         return new String[]{this.ffmpeg, "-ss", String.valueOf(seekTo + this.args.startSec()), "-i", this.args.absPath(), "-vn", "-f", "s16le", "-ac", String.valueOf(this.args.channels()), "-ar", String.valueOf(this.args.sampleRate()), "-loglevel", "error", "-"};

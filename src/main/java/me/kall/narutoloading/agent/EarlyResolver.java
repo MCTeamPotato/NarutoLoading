@@ -6,17 +6,17 @@ import me.kall.narutoloading.media.ffmpeg.data.AudioArgs;
 import me.kall.narutoloading.config.NarutoConfig;
 
 import java.net.URL;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class EarlyResolver {
-    private static volatile EarlyMedia media;
+    private static final AtomicReference<EarlyMedia> MEDIA = new AtomicReference<>();
 
-    private EarlyResolver() {
-    }
+    private EarlyResolver() {}
 
     public static EarlyVideo create(ClassLoader parent) {
         if (parent == null) return null;
 
-        EarlyMedia resolved = media;
+        EarlyMedia resolved = MEDIA.get();
 
         if (resolved == null) {
             try {
@@ -31,7 +31,7 @@ public final class EarlyResolver {
                 return null;
             }
 
-            media = resolved;
+            MEDIA.set(resolved);
             System.setProperty(EarlyBridge.MEDIA_PROPERTY, resolved.video.absPath());
             System.out.println("[NarutoLoading Agent] Early media: " + resolved.video.absPath() + " (" + resolved.video.scaledWidth(NarutoConfig.limitWidth(), NarutoConfig.limitHeight()) + "x" + resolved.video.scaledHeight(NarutoConfig.limitWidth(), NarutoConfig.limitHeight()) + ")");
         }

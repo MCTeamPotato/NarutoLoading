@@ -3,6 +3,7 @@ package me.kall.narutoloading.client.ui;
 import icyllis.modernui.mc.MuiModApi;
 import me.kall.narutoloading.client.fade.FadeCenter;
 import me.kall.narutoloading.client.ui.page.AdminWallsPage;
+import me.kall.narutoloading.client.ui.page.DownloadPage;
 import me.kall.narutoloading.client.ui.page.GeneralPage;
 import me.kall.narutoloading.client.ui.page.LoadingPage;
 import me.kall.narutoloading.client.ui.page.MediaPage;
@@ -39,6 +40,7 @@ public final class NarutoScreen {
 
     private static final String PAGE_LOADING = "narutoloading.nav.loading";
     private static final String PAGE_GENERAL = "narutoloading.nav.general";
+    private static final String PAGE_DOWNLOAD = "narutoloading.nav.download";
 
     private static @Nullable NarutoScreen OPEN;
 
@@ -46,11 +48,13 @@ public final class NarutoScreen {
     private final NarutoUiSession session;
     private final MuiShimmerProfile shimmerProfile;
     private final MediaPage mediaPage;
+    private final DownloadPage downloadPage;
     private final LoadingPage loadingPage;
     private final WallsPage wallsPage;
     private final @Nullable AdminWallsPage adminPage;
     private final GeneralPage generalPage;
     private final @Nullable String initialPage;
+    private final boolean hasLink;
 
     private @Nullable MuiScreenHost host;
     private boolean destroyed;
@@ -58,10 +62,12 @@ public final class NarutoScreen {
     private NarutoScreen(@Nullable String link, @Nullable String initialPage, @NotNull NarutoContext context) {
         this.context = context;
         this.initialPage = initialPage;
+        this.hasLink = link != null && !link.isBlank();
         this.session = new NarutoUiSession(context);
         this.shimmerProfile = MuiShimmerProfile.create(this.session);
 
-        this.mediaPage = new MediaPage(context, this.session, link);
+        this.mediaPage = new MediaPage(context, this.session);
+        this.downloadPage = new DownloadPage(context, this.session, link);
         this.loadingPage = new LoadingPage(context, this.session);
         this.wallsPage = new WallsPage(context, this.session);
         this.adminPage = ClientWallPolicy.isAdmin() ? new AdminWallsPage(context, this.session) : null;
@@ -114,11 +120,12 @@ public final class NarutoScreen {
                 })
                 .onDestroyed(fragment -> this.onDestroyed());
 
-        String initial = this.initialPage == null ? PAGE_MEDIA : this.initialPage;
+        String initial = this.initialPage == null ? (this.hasLink ? PAGE_DOWNLOAD : PAGE_MEDIA) : this.initialPage;
         if (PAGE_ADMIN.equals(initial) && this.adminPage == null) initial = PAGE_WALLS;
 
         builder.initialPage(initial)
                 .page(PAGE_MEDIA, "narutoloading.media.title", "narutoloading.media.subtitle", this.mediaPage::build)
+                .page(PAGE_DOWNLOAD, "narutoloading.download.title", "narutoloading.download.subtitle", this.downloadPage::build)
                 .page(PAGE_LOADING, "narutoloading.loading.title", "narutoloading.loading.subtitle", this.loadingPage::build)
                 .workbenchPage(PAGE_WALLS, "narutoloading.walls.title", "narutoloading.walls.subtitle", this.wallsPage::build)
                 .page(PAGE_GENERAL, "narutoloading.general.title", "narutoloading.general.subtitle", this.generalPage::build);
@@ -147,7 +154,7 @@ public final class NarutoScreen {
 
     private void onDestroyed() {
         this.destroyed = true;
-        this.mediaPage.onDestroyed();
+        this.downloadPage.onDestroyed();
         this.session.onDestroyed();
 
         this.host = null;

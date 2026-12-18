@@ -50,6 +50,8 @@ public abstract class AbstractTV<T> {
     public abstract @Nullable AbstractFrameProducer<T> createVideo(@Nullable VideoArgs videoArgs);
     public abstract @Nullable AudioProducer createAudio(@Nullable AudioArgs audioArgs);
 
+    protected abstract String label();
+
     protected float initialAudioVolume() {
         return NarutoConfig.volume();
     }
@@ -78,7 +80,10 @@ public abstract class AbstractTV<T> {
     private @Nullable AbstractFrameProducer<T> buildVideo(@Nullable VideoArgs videoArgs) {
         if (videoArgs == null) return null;
         AbstractFrameProducer<T> video = this.createVideo(videoArgs);
-        return video == null ? null : video.withWarmListener(() -> this.startClock(video, null));
+        if (video == null) return null;
+
+        video.label(this.label());
+        return video.withWarmListener(() -> this.startClock(video, null));
     }
 
     private @Nullable AbstractFrameProducer<T> prewarmVideo(@Nullable VideoArgs videoArgs) {
@@ -97,7 +102,10 @@ public abstract class AbstractTV<T> {
     protected @Nullable AudioProducer buildAudio(@Nullable AudioArgs audioArgs) {
         if (audioArgs == null) return null;
         AudioProducer audio = this.createAudio(audioArgs);
-        return audio == null ? null : audio.withWarmListener(() -> this.startClock(null, audio));
+        if (audio == null) return null;
+
+        audio.label(this.label());
+        return audio.withWarmListener(() -> this.startClock(null, audio));
     }
 
     public synchronized void setAudioEnabled(boolean enabled) {

@@ -12,6 +12,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.nio.ByteBuffer;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class EarlyVideoImpl implements EarlyVideo {
     private final VideoArgs video;
@@ -21,8 +22,8 @@ public final class EarlyVideoImpl implements EarlyVideo {
 
     private final AtomicBoolean clockStarted = new AtomicBoolean();
 
-    private volatile long startNanos = -1L;
-    private volatile boolean closed;
+    private final AtomicLong startNanos =new AtomicLong();
+    private final AtomicBoolean closed = new AtomicBoolean();
     private long lastFrameIndex = -1L;
 
     private EarlyVideoImpl(String ffmpeg, VideoArgs video, AudioArgs audioArgs, float volume) {
@@ -33,6 +34,7 @@ public final class EarlyVideoImpl implements EarlyVideo {
         if (audioArgs != null && volume > 0F) {
             try {
                 created = new AudioProducer(ffmpeg, volume, audioArgs);
+                created.label("Early");
                 created.setup(0D);
             } catch (Throwable throwable) {
                 System.err.println("[NarutoLoading Agent] Early audio disabled: " + throwable.getMessage());
@@ -43,6 +45,7 @@ public final class EarlyVideoImpl implements EarlyVideo {
         this.audio = created;
 
         this.producer = new BufferFrameProducer(ffmpeg, video, false);
+        this.producer.label("Early");
         this.producer.withWarmListener(this::onWarm);
         this.producer.setup(0D);
         this.producer.eager();
@@ -60,13 +63,13 @@ public final class EarlyVideoImpl implements EarlyVideo {
     private void onWarm() {
         if (!this.clockStarted.compareAndSet(false, true)) return;
 
-        this.startNanos = System.nanoTime();
+        this.startNanos.set(System.nanoTime());
         if (this.audio != null) this.audio.eager();
     }
 
     @Override
     public void present(boolean flipY) {
-        if (this.closed) return;
+        if (this.closed.get()) return;
 
         try {
             double position = this.positionSec();
@@ -88,7 +91,7 @@ public final class EarlyVideoImpl implements EarlyVideo {
 
     @Override
     public double positionSec() {
-        long start = this.startNanos;
+        long start = this.startNanos.get();
         return start < 0L ? 0D : (System.nanoTime() - start) / 1_000_000_000D;
     }
 
@@ -99,13 +102,13 @@ public final class EarlyVideoImpl implements EarlyVideo {
 
     @Override
     public boolean finished() {
-        return this.closed || this.positionSec() >= this.video.duration();
+        return this.closed.get() || this.positionSec() >= this.video.duration();
     }
 
     @Override
     public void close() {
-        if (this.closed) return;
-        this.closed = true;
+        if (this.closed.get()) return;
+        this.closed.set(true);
 
         if (this.audio != null) this.audio.shutdown();
         this.producer.shutdown();

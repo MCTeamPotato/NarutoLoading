@@ -45,13 +45,11 @@ import java.util.Locale;
 public final class MediaPage {
     private final NarutoContext context;
     private final NarutoUiSession session;
-    private final DownloadCard download;
     private @Nullable MuiTheme rowTheme;
 
-    public MediaPage(@NotNull NarutoContext context, @NotNull NarutoUiSession session, @Nullable String link) {
+    public MediaPage(@NotNull NarutoContext context, @NotNull NarutoUiSession session) {
         this.context = context;
         this.session = session;
-        this.download = new DownloadCard(context, session, link);
     }
 
     public void build(@NotNull MuiSettingsPage page) {
@@ -66,7 +64,7 @@ public final class MediaPage {
                         MuiTheme theme = row.theme();
                         row.spacing(6)
                                 .heading(current == null ? I18n.get("narutoloading.media.current.none") : current.name(), 20)
-                                .add(Badges.row(row.getContext(), theme, this.summary(current, all), theme.primary()));
+                                .add(Badges.row(row.getContext(), theme, this.summary(current), theme.primary()));
                     });
 
                     if (!all.isEmpty()) {
@@ -117,12 +115,6 @@ public final class MediaPage {
                 .dropdownBound("narutoloading.media.mode", "narutoloading.media.mode.desc", modes(), () -> this.session.get(NarutoSettings.SELECT_MODE), value -> this.session.set(NarutoSettings.SELECT_MODE, value))
                 .textField("narutoloading.media.fixedName", "narutoloading.media.fixedName.desc", () -> this.session.get(NarutoSettings.FIXED_NAME), value -> this.session.set(NarutoSettings.FIXED_NAME, value))
                 .enabledWhen(() -> this.session.get(NarutoSettings.SELECT_MODE) == MediaRepository.Mode.FIXED));
-
-        this.download.build(page);
-    }
-
-    public void onDestroyed() {
-        this.download.onDestroyed();
     }
 
     private @NotNull MuiLazyList<MediaRepository.Media> library(@NotNull Context context, @NotNull MuiTheme theme, @NotNull List<MediaRepository.Media> all, @Nullable MediaRepository.Media current) {
@@ -171,9 +163,8 @@ public final class MediaPage {
         return String.join("  ·  ", parts);
     }
 
-    private @NotNull List<String> summary(@Nullable MediaRepository.Media current, @NotNull List<MediaRepository.Media> all) {
-        List<String> labels = new ArrayList<>(3);
-        labels.add(Integer.toString(all.size()));
+    private @NotNull List<String> summary(@Nullable MediaRepository.Media current) {
+        List<String> labels = new ArrayList<>(2);
 
         if (current != null && current.video() != null) {
             labels.add(current.video().width() + "×" + current.video().height());

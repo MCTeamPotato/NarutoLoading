@@ -115,7 +115,7 @@ public final class WallBufferRenderer implements FrameRenderer<ByteBuffer> {
         RenderType renderType = RenderType.entityTranslucent(location);
         VertexConsumer consumer = bufferSource.getBuffer(renderType);
 
-        WallGeometry.Coords coords = WallGeometry.computeCoords(this.wall, camera);
+        WallGeometry.Coords coords = WallGeometry.computeCoords(this.wall, camera, this.width, this.height);
         SurfaceTracker.track(this.wall.dimension(), coords);
 
         vertex(consumer, pose, normal, coords.bottomFromX(), coords.bottomFromY(), coords.bottomFromZ(), coords.u0(), coords.v0(), coords.normalX(), coords.normalY(), coords.normalZ());

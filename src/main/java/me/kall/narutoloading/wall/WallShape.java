@@ -10,7 +10,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Vector3f;
 
 public final class WallShape {
     private final int minX, maxX, minY, maxY, minZ, maxZ;
@@ -185,78 +184,70 @@ public final class WallShape {
         }
     }
 
-    @Contract("_, _, _, _ -> new")
-    public double @NotNull [] sortedCorners(double camX, double camY, double camZ, Vector3f upVec) {
+    @Contract("_, _, _, _, _ -> new")
+    public double @NotNull [] sortedCorners(double camX, double camY, double camZ, int videoWidth, int videoHeight) {
         double faceX = 0, faceY = 0, faceZ = 0;
-        long maxLen = 0;
 
         switch (this.axisThickness) {
+            case X -> faceX = Math.abs(camX - this.minX) <= Math.abs(camX - this.maxX) ? this.minX : this.maxX;
+            case Y -> faceY = Math.abs(camY - this.minY) <= Math.abs(camY - this.maxY) ? this.minY : this.maxY;
+            case Z -> faceZ = Math.abs(camZ - this.minZ) <= Math.abs(camZ - this.maxZ) ? this.minZ : this.maxZ;
+        }
+
+        boolean landscape = videoWidth <= 0 || videoHeight <= 0 || videoWidth >= videoHeight;
+
+        int first = 0, second = 0;
+        switch (this.axisThickness) {
             case X -> {
-                faceX = Math.abs(camX - this.minX) <= Math.abs(camX - this.maxX) ? this.minX : this.maxX;
-                maxLen = Math.max(this.widthY, this.widthZ);
-            }
-            case Y -> {
-                faceY = Math.abs(camY - this.minY) <= Math.abs(camY - this.maxY) ? this.minY : this.maxY;
-                maxLen = Math.max(this.widthX, this.widthZ);
+                first = 2;
+                second = 3;
             }
             case Z -> {
-                faceZ = Math.abs(camZ - this.minZ) <= Math.abs(camZ - this.maxZ) ? this.minZ : this.maxZ;
-                maxLen = Math.max(this.widthX, this.widthY);
+                first = 0;
+                second = 1;
+            }
+            case Y -> {
+                boolean longerX = this.widthX >= this.widthZ;
+                boolean useX = landscape ? longerX : !longerX;
+                first = useX ? 0 : 2;
+                second = useX ? 1 : 3;
             }
         }
 
         double bestScore = Double.POSITIVE_INFINITY;
         double bottomFromX = 0, bottomFromY = 0, bottomFromZ = 0, bottomToX = 0, bottomToY = 0, bottomToZ = 0;
 
-        for (int index = 0; index < 4; index++) {
+        for (int k = 0; k < 2; k++) {
+            int index = k == 0 ? first : second;
             double fromX = 0, fromY = 0, fromZ = 0, toX = 0, toY = 0, toZ = 0;
             double midX = 0, midY = 0, midZ = 0;
-            long len = 0;
 
             switch (this.axisThickness) {
                 case X -> {
                     switch (index) {
-                        case 0 -> { fromX = faceX; fromY = this.minY; fromZ = this.minZ; toX = faceX; toY = this.maxY; toZ = this.minZ; midX = faceX; midY = this.centerY; midZ = this.minZ; len = this.widthY; }
-                        case 1 -> { fromX = faceX; fromY = this.minY; fromZ = this.maxZ; toX = faceX; toY = this.maxY; toZ = this.maxZ; midX = faceX; midY = this.centerY; midZ = this.maxZ; len = this.widthY; }
-                        case 2 -> { fromX = faceX; fromY = this.minY; fromZ = this.minZ; toX = faceX; toY = this.minY; toZ = this.maxZ; midX = faceX; midY = this.minY; midZ = this.centerZ; len = this.widthZ; }
-                        case 3 -> { fromX = faceX; fromY = this.maxY; fromZ = this.minZ; toX = faceX; toY = this.maxY; toZ = this.maxZ; midX = faceX; midY = this.maxY; midZ = this.centerZ; len = this.widthZ; }
+                        case 2 -> { fromX = faceX; fromY = this.minY; fromZ = this.minZ; toX = faceX; toY = this.minY; toZ = this.maxZ; midX = faceX; midY = this.minY; midZ = this.centerZ; }
+                        case 3 -> { fromX = faceX; fromY = this.maxY; fromZ = this.minZ; toX = faceX; toY = this.maxY; toZ = this.maxZ; midX = faceX; midY = this.maxY; midZ = this.centerZ; }
                     }
                 }
                 case Y -> {
                     switch (index) {
-                        case 0 -> { fromX = this.minX; fromY = faceY; fromZ = this.minZ; toX = this.maxX; toY = faceY; toZ = this.minZ; midX = this.centerX; midY = faceY; midZ = this.minZ; len = this.widthX; }
-                        case 1 -> { fromX = this.minX; fromY = faceY; fromZ = this.maxZ; toX = this.maxX; toY = faceY; toZ = this.maxZ; midX = this.centerX; midY = faceY; midZ = this.maxZ; len = this.widthX; }
-                        case 2 -> { fromX = this.minX; fromY = faceY; fromZ = this.minZ; toX = this.minX; toY = faceY; toZ = this.maxZ; midX = this.minX; midY = faceY; midZ = this.centerZ; len = this.widthZ; }
-                        case 3 -> { fromX = this.maxX; fromY = faceY; fromZ = this.minZ; toX = this.maxX; toY = faceY; toZ = this.maxZ; midX = this.maxX; midY = faceY; midZ = this.centerZ; len = this.widthZ; }
+                        case 0 -> { fromX = this.minX; fromY = faceY; fromZ = this.minZ; toX = this.maxX; toY = faceY; toZ = this.minZ; midX = this.centerX; midY = faceY; midZ = this.minZ; }
+                        case 1 -> { fromX = this.minX; fromY = faceY; fromZ = this.maxZ; toX = this.maxX; toY = faceY; toZ = this.maxZ; midX = this.centerX; midY = faceY; midZ = this.maxZ; }
+                        case 2 -> { fromX = this.minX; fromY = faceY; fromZ = this.minZ; toX = this.minX; toY = faceY; toZ = this.maxZ; midX = this.minX; midY = faceY; midZ = this.centerZ; }
+                        case 3 -> { fromX = this.maxX; fromY = faceY; fromZ = this.minZ; toX = this.maxX; toY = faceY; toZ = this.maxZ; midX = this.maxX; midY = faceY; midZ = this.centerZ; }
                     }
                 }
                 case Z -> {
                     switch (index) {
-                        case 0 -> { fromX = this.minX; fromY = this.minY; fromZ = faceZ; toX = this.maxX; toY = this.minY; toZ = faceZ; midX = this.centerX; midY = this.minY; midZ = faceZ; len = this.widthX; }
-                        case 1 -> { fromX = this.minX; fromY = this.maxY; fromZ = faceZ; toX = this.maxX; toY = this.maxY; toZ = faceZ; midX = this.centerX; midY = this.maxY; midZ = faceZ; len = this.widthX; }
-                        case 2 -> { fromX = this.minX; fromY = this.minY; fromZ = faceZ; toX = this.minX; toY = this.maxY; toZ = faceZ; midX = this.minX; midY = this.centerY; midZ = faceZ; len = this.widthY; }
-                        case 3 -> { fromX = this.maxX; fromY = this.minY; fromZ = faceZ; toX = this.maxX; toY = this.maxY; toZ = faceZ; midX = this.maxX; midY = this.centerY; midZ = faceZ; len = this.widthY; }
+                        case 0 -> { fromX = this.minX; fromY = this.minY; fromZ = faceZ; toX = this.maxX; toY = this.minY; toZ = faceZ; midX = this.centerX; midY = this.minY; midZ = faceZ; }
+                        case 1 -> { fromX = this.minX; fromY = this.maxY; fromZ = faceZ; toX = this.maxX; toY = this.maxY; toZ = faceZ; midX = this.centerX; midY = this.maxY; midZ = faceZ; }
                     }
                 }
             }
 
-            if (maxLen > 0 && len < maxLen) continue;
-
-            if (this.axisThickness == Direction.Axis.X && (index == 0 || index == 1) && this.widthZ >= this.widthY) continue;
-            if (this.axisThickness == Direction.Axis.Y && (index == 2 || index == 3) && this.widthX >= this.widthZ) continue;
-            if (this.axisThickness == Direction.Axis.Z && (index == 2 || index == 3) && this.widthX >= this.widthY) continue;
-
-            double toCamX = midX - camX;
-            double toCamY = midY - camY;
-            double toCamZ = midZ - camZ;
-
-            double verticality = switch (this.axisThickness) {
-                case X -> Math.abs(upVec.x());
-                case Y -> Math.abs(upVec.y());
-                case Z -> Math.abs(upVec.z());
-            };
-
-            double score = (1.0 - verticality) * (toCamX * upVec.x() + toCamY * upVec.y() + toCamZ * upVec.z()) + verticality * ((Mth.square(toCamX) + Mth.square(toCamY) + Mth.square(toCamZ)) / (maxLen * 0.5 + 1));
+            double score = this.axisThickness == Direction.Axis.Y
+                    ? Mth.square(midX - camX) + Mth.square(midY - camY) + Mth.square(midZ - camZ)
+                    : midY;
 
             if (score < bestScore) {
                 bestScore = score;

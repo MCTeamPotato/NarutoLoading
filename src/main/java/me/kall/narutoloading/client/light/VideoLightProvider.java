@@ -126,7 +126,7 @@ public final class VideoLightProvider {
         State state = STATES.computeIfAbsent(wall, ignored -> new State());
         state.resize(cols, rows);
 
-        float smoothing = (float) NarutoConfig.videoLightSmoothing();
+        float follow = 1.0F - (float) NarutoConfig.videoLightSmoothing();
         int gridCols = grid.cols();
         int gridRows = grid.rows();
         boolean any = false;
@@ -142,8 +142,8 @@ public final class VideoLightProvider {
                 float luminance = color.luminance() / 255.0F;
 
                 if (state.initialized) {
-                    state.rgb[index] = blend(state.rgb[index], color.rgb(), smoothing);
-                    state.luminance[index] = Mth.lerp(smoothing, state.luminance[index], luminance);
+                    state.rgb[index] = blend(state.rgb[index], color.rgb(), follow);
+                    state.luminance[index] = Mth.lerp(follow, state.luminance[index], luminance);
                 } else {
                     state.rgb[index] = color.rgb();
                     state.luminance[index] = luminance;

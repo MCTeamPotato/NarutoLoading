@@ -1,5 +1,7 @@
 package me.kall.narutoloading.agent.bootstrap;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 
 public final class EarlyBridge {
@@ -7,26 +9,25 @@ public final class EarlyBridge {
     public static final String SESSION_PROPERTY = "narutoloading.early.session";
     public static final String MEDIA_PROPERTY = "narutoloading.early.media";
 
-    private static volatile Function<ClassLoader, EarlyVideo> factory;
-    private static volatile EarlyVideo video;
-    private static volatile boolean created;
+    private static final AtomicReference<Function<ClassLoader, EarlyVideo>> FACTORY = new AtomicReference<>();
+    private static final AtomicReference<EarlyVideo> VIDEO = new AtomicReference<>();
+    private static final AtomicBoolean CREATED = new AtomicBoolean();
 
-    private EarlyBridge() {
-    }
+    private EarlyBridge() {}
 
     public static void install(Function<ClassLoader, EarlyVideo> earlyFactory) {
-        factory = earlyFactory;
+        FACTORY.set(earlyFactory);
         System.setProperty(ACTIVE_PROPERTY, "1");
     }
 
     public static void render(ClassLoader loader) {
-        EarlyVideo current = video;
+        EarlyVideo current = VIDEO.get();
 
         if (current == null) {
-            if (created) return;
-            created = true;
+            if (CREATED.get()) return;
+            CREATED.set(true);
 
-            Function<ClassLoader, EarlyVideo> earlyFactory = factory;
+            Function<ClassLoader, EarlyVideo> earlyFactory = FACTORY.get();
             if (earlyFactory == null) return;
 
             try {
@@ -36,7 +37,7 @@ public final class EarlyBridge {
                 return;
             }
 
-            video = current;
+            VIDEO.set(current);
             if (current == null) return;
         }
 
@@ -45,11 +46,10 @@ public final class EarlyBridge {
 
     @SuppressWarnings("unused")
     public static void detach() {
-        factory = null;
+        FACTORY.set(null);
         System.clearProperty(ACTIVE_PROPERTY);
 
-        EarlyVideo current = video;
-        video = null;
+        EarlyVideo current = VIDEO.getAndSet(null);
 
         if (current != null) System.getProperties().put(SESSION_PROPERTY, current);
     }

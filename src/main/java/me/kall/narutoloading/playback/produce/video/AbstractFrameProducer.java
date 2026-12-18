@@ -129,6 +129,11 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
     }
 
     @Override
+    protected String role() {
+        return "Video";
+    }
+
+    @Override
     protected @Nullable String[] setCommand(double seekTo) {
         if (this.ffmpeg == null) return null;
 
@@ -266,13 +271,15 @@ public abstract class AbstractFrameProducer<T> extends AbstractProducer {
     protected void onSetup(double seekTo) {
         this.frameIndex.set((long)(seekTo * this.args.fps()));
 
+        String threadName = this.threadName("Wait");
         ExecutorService waitExecutor = Executors.newSingleThreadExecutor(task -> {
-            Thread thread = new Thread(task, "NarutoWaiter_" + System.nanoTime());
+            Thread thread = new Thread(task, threadName);
             thread.setDaemon(true);
             return thread;
         });
 
-        this.waitExecutor.set(waitExecutor);
+        ExecutorService previous = this.waitExecutor.getAndSet(waitExecutor);
+        if (previous != null) previous.shutdownNow();
         this.waiting.set(false);
     }
 

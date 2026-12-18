@@ -3,6 +3,7 @@ package me.kall.narutoloading.playback.produce.video;
 import me.kall.narutoloading.config.NarutoConfig;
 import me.kall.narutoloading.media.ffmpeg.data.VideoArgs;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -79,8 +80,22 @@ public final class BufferFrameProducer extends AbstractFrameProducer<ByteBuffer>
     @Override
     protected void onBuilt(ByteBuffer frame, long frameIndex) throws InterruptedException {
         if (DEBUG_RED_FILL) fillRed(frame, this.scaledWidth(), this.scaledHeight());
-        this.frameColor.set(sample(frame, this.scaledWidth(), this.scaledHeight()));
         this.frames.put(new Frame<>(frame, frameIndex));
+    }
+
+    /**
+     * Samples the frame that is about to be shown, not the last one that left the decoder: the
+     * producer keeps up to a second of frames ready in advance, and the lighting has to follow
+     * what is on screen.
+     *
+     * @param positionSec playback position in seconds
+     * @return the fetched frame, or null when there is none yet
+     */
+    @Override
+    public @Nullable Frame<ByteBuffer> fetch(double positionSec) {
+        Frame<ByteBuffer> frame = super.fetch(positionSec);
+        if (frame != null) this.frameColor.set(sample(frame.data(), this.scaledWidth(), this.scaledHeight()));
+        return frame;
     }
 
     private static void fillRed(ByteBuffer frame, int width, int height) {

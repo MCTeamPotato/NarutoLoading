@@ -7,6 +7,8 @@ import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class DownloadState {
     private static final int LOG_LINES = 5;
@@ -17,18 +19,18 @@ public final class DownloadState {
     private final Object logLock = new Object();
     private final Deque<String> log = new ArrayDeque<>(LOG_LINES);
 
-    private volatile int percent = -1;
-    private volatile String status = "";
-    private volatile boolean statusFailed;
-    private volatile String logText = "";
+    private final AtomicInteger percent = new AtomicInteger(-1);
+    private final AtomicReference<String> status = new AtomicReference<>("");
+    private final AtomicBoolean statusFailed = new AtomicBoolean();
+    private final AtomicReference<String> logText = new AtomicReference<>("");
 
     public boolean begin() {
         if (!this.downloading.compareAndSet(false, true)) return false;
 
-        this.percent = -1;
+        this.percent.set(-1);
         synchronized (this.logLock) {
             this.log.clear();
-            this.logText = "";
+            this.logText.set("");
         }
 
         this.notifyListeners();
@@ -41,26 +43,26 @@ public final class DownloadState {
     }
 
     public void status(@NotNull String text, boolean failed) {
-        this.status = text;
-        this.statusFailed = failed;
+        this.status.set(text);
+        this.statusFailed.set(failed);
         this.notifyListeners();
     }
 
     public void done(@NotNull String text) {
-        this.percent = 100;
-        this.status = text;
-        this.statusFailed = false;
+        this.percent.set(100);
+        this.status.set(text);
+        this.statusFailed.set(false);
         this.notifyListeners();
     }
 
     public void line(@NotNull String line) {
         int parsed = parsePercent(line);
-        if (parsed >= 0) this.percent = parsed;
+        if (parsed >= 0) this.percent.set(parsed);
 
         synchronized (this.logLock) {
             this.log.addLast(line);
             while (this.log.size() > LOG_LINES) this.log.removeFirst();
-            this.logText = String.join("\n", this.log);
+            this.logText.set(String.join("\n", this.log));
         }
 
         this.notifyListeners();
@@ -71,19 +73,19 @@ public final class DownloadState {
     }
 
     public int percent() {
-        return this.percent;
+        return this.percent.get();
     }
 
     public @NotNull String status() {
-        return this.status;
+        return this.status.get();
     }
 
     public boolean statusFailed() {
-        return this.statusFailed;
+        return this.statusFailed.get();
     }
 
     public @NotNull String logText() {
-        return this.logText;
+        return this.logText.get();
     }
 
     public void addListener(@NotNull Runnable listener) {

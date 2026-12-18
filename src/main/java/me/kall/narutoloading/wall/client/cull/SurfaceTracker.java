@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class SurfaceTracker {
     private static final double SAME_SURFACE = 0.01D;
@@ -24,7 +25,7 @@ public final class SurfaceTracker {
 
     private static final Object2IntMap<WallGeometry.Coords> LIVE = new Object2IntOpenHashMap<>();
 
-    private static volatile Snapshot snapshot = Snapshot.EMPTY;
+    private static final AtomicReference<Snapshot> SNAPSHOT = new AtomicReference<>(Snapshot.EMPTY);
 
     private static @Nullable ResourceLocation dimension;
 
@@ -54,7 +55,7 @@ public final class SurfaceTracker {
     }
 
     public static boolean hides(@NotNull ResourceLocation dimension, double x, double y, double z) {
-        Snapshot current = snapshot;
+        Snapshot current = SNAPSHOT.get();
         Surface[] surfaces = current.surfaces;
 
         if (surfaces.length == 0 || !dimension.equals(current.dimension)) return false;
@@ -103,7 +104,7 @@ public final class SurfaceTracker {
     private static void reset(@NotNull ResourceLocation dimension) {
         SurfaceTracker.dimension = dimension;
         LIVE.clear();
-        snapshot = Snapshot.EMPTY;
+        SNAPSHOT.set(Snapshot.EMPTY);
     }
 
     private static void clear() {
@@ -121,7 +122,7 @@ public final class SurfaceTracker {
         int index = 0;
         for (WallGeometry.Coords coords : LIVE.keySet()) surfaces[index++] = new Surface(coords);
 
-        snapshot = new Snapshot(dimension, surfaces);
+        SNAPSHOT.set(new Snapshot(dimension, surfaces));
     }
 
     private static void refresh(@NotNull WallGeometry.Coords coords) {

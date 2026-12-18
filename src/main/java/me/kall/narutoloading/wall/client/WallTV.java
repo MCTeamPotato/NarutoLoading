@@ -15,6 +15,8 @@ import me.kall.narutoloading.wall.Wall;
 import me.kall.narutoloading.wall.client.render.WallBufferRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,12 +44,8 @@ public abstract class WallTV<T> extends AbstractTV<T> {
         return this.state == State.ACTIVE;
     }
 
-    /**
-     * @return 当前帧按网格划分的亮度加权平均色，供视频光照逐格取色；没有在播时返回中性值
-     */
     public @NotNull BufferFrameProducer.FrameColorGrid frameColor() {
-        AbstractFrameProducer<?> producer = this.video.get();
-        return producer instanceof BufferFrameProducer buffer ? buffer.frameColor() : BufferFrameProducer.FrameColorGrid.NEUTRAL;
+        return this.video.get() instanceof BufferFrameProducer buffer ? buffer.frameColor() : BufferFrameProducer.FrameColorGrid.NEUTRAL;
     }
 
     @Override
@@ -57,6 +55,14 @@ public abstract class WallTV<T> extends AbstractTV<T> {
 
         if (this.isRunning()) this.shutdown(true);
         return false;
+    }
+
+    @Override
+    protected @NotNull String label() {
+        ResourceLocation dimension = this.wall.dimension();
+        BlockPos pos = this.wall.leftBottom();
+
+        return "Wall[" + dimension.getNamespace() + "_" + dimension.getPath() + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + "]";
     }
 
     @Override

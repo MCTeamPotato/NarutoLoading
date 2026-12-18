@@ -19,14 +19,15 @@ public final class ProcessRunner {
     private final AtomicReference<Process> process = new AtomicReference<>();
     private final AtomicReference<InputStream> input = new AtomicReference<>();
 
-    public void start(String @NotNull [] command, @Nullable File errorLog, @NotNull InputHandler handler, @NotNull Consumer<Throwable> onFailure) {
+    public void start(@NotNull String threadName, String @NotNull [] command, @Nullable File errorLog, @NotNull InputHandler handler, @NotNull Consumer<Throwable> onFailure) {
         ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
-            Thread thread = new Thread(task, "NarutoProducer_" + System.nanoTime());
+            Thread thread = new Thread(task, threadName);
             thread.setDaemon(true);
             return thread;
         });
 
-        this.executor.set(executor);
+        ExecutorService previous = this.executor.getAndSet(executor);
+        if (previous != null) previous.shutdownNow();
 
         executor.submit(() -> {
             try {

@@ -21,7 +21,6 @@ import me.kall.narutoui.mui.layout.MuiLayout;
 import me.kall.narutoui.mui.screen.MuiSettingsPage;
 import me.kall.narutoui.mui.screen.MuiSettingsSection;
 import me.kall.narutoui.mui.theme.MuiTheme;
-import me.kall.narutoui.mui.widget.MuiCollapsibleCard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import org.jetbrains.annotations.NotNull;
@@ -34,18 +33,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 /**
  * Download a video or its audio with yt-dlp straight into the media folder.
  *
- * <p>The card owns only the download form and its progress views. Installing and re-detecting
- * yt-dlp goes through {@link YtDlpActions}, which the general page uses too.
+ * <p>The page owns the download form and its progress views. Installing and re-detecting yt-dlp
+ * goes through {@link YtDlpActions}, which the general page uses too.
  */
-final class DownloadCard {
-    private static final String STATE_KEY = "narutoloading.media.download";
-
-    private final NarutoContext context;
+public final class DownloadPage {
     private final NarutoUiSession session;
     private final DownloadService downloads;
     private final MediaRepository media;
@@ -54,55 +51,45 @@ final class DownloadCard {
     private final Runnable stateListener = this::onStateChanged;
     private final AtomicBoolean renderPending = new AtomicBoolean();
 
-    private boolean focusPending;
     private boolean subscribed;
 
     private @Nullable MuiTextField linkField;
     private @Nullable MuiTextField nameField;
-    private @Nullable MuiSettingsSection section;
-    private @Nullable MuiCollapsibleCard card;
+    private @Nullable MuiSettingsSection toolSection;
     private @Nullable TextView nameWarning;
     private @Nullable TextView statusView;
     private @Nullable TextView logView;
     private @Nullable MuiTheme theme;
 
-    private volatile String link;
-    private volatile String fileName = "";
+    private final AtomicReference<String> link = new AtomicReference<>();
+    private final AtomicReference<String> fileName = new AtomicReference<>("");
 
-    DownloadCard(@NotNull NarutoContext context, @NotNull NarutoUiSession session, @Nullable String link) {
-        this.context = context;
+    public DownloadPage(@NotNull NarutoContext context, @NotNull NarutoUiSession session, @Nullable String link) {
         this.session = session;
         this.downloads = context.downloads();
         this.media = context.media();
         this.ytDlp = new YtDlpActions(context, session);
-        this.focusPending = link != null && !link.isBlank();
-        this.link = link == null ? "" : link.trim();
+        this.link.set(link == null ? "" : link.trim());
     }
 
-    void build(@NotNull MuiSettingsPage page) {
+    public void build(@NotNull MuiSettingsPage page) {
         this.subscribe();
+        this.theme = page.theme();
 
-        boolean focusNow = this.focusPending;
-        this.focusPending = false;
-
-        boolean expanded = focusNow || this.media.all().isEmpty();
-
-        this.section = page.collapsibleCard(STATE_KEY, "narutoloading.download.title", this.summary(), expanded, card -> {
-            this.card = card;
-            if (focusNow) card.setExpanded(true);
-        }, this::fill);
+        page.shimmerAll()
+                .section("narutoloading.download.section.tool", this::buildTool)
+                .section("narutoloading.download.section.job", this::buildJob);
     }
 
-    void onDestroyed() {
+    public void onDestroyed() {
         if (!this.subscribed) return;
 
         this.subscribed = false;
         this.downloads.state().removeListener(this.stateListener);
     }
 
-    private void fill(@NotNull MuiSettingsSection section) {
-        this.section = section;
-        this.theme = section.page().theme();
+    private void buildTool(@NotNull MuiSettingsSection section) {
+        this.toolSection = section;
 
         if (!this.ytDlp.ready()) section.note("narutoloading.download.missing", "narutoloading.download.missing.desc");
 
@@ -110,23 +97,25 @@ final class DownloadCard {
             Context context = row.getContext();
             MuiTheme theme = row.theme();
 
-            Button choose = MuiControls.button(context, theme, "narutoloading.download.choose", true, view -> this.ytDlp.choose(this::refreshSection));
-            Button redetect = MuiControls.button(context, theme, "narutoloading.download.redetect", true, view -> this.ytDlp.redetect(this::refreshSection));
+            Button choose = MuiControls.button(context, theme, "narutoloading.download.choose", true, view -> this.ytDlp.choose(this::refreshTool));
+            Button redetect = MuiControls.button(context, theme, "narutoloading.download.redetect", true, view -> this.ytDlp.redetect(this::refreshTool));
 
             row.add(MuiLayout.row(context, theme).padding(0).spacing(8).addWeighted(choose, 1.0F).addWeighted(redetect, 1.0F), MuiControls.fill());
         });
+    }
 
-        section.textField("narutoloading.download.link", "narutoloading.download.link.desc", this.link, value -> this.link = value, field -> {
+    private void buildJob(@NotNull MuiSettingsSection section) {
+        section.textField("narutoloading.download.link", "narutoloading.download.link.desc", this.link.get(), this.link::set, field -> {
             this.linkField = field;
-            field.hint("narutoloading.download.link.hint").onChange(value -> this.link = value).softValidator(DownloadCard::looksLikeUrl);
+            field.hint("narutoloading.download.link.hint").onChange(this.link::set).softValidator(DownloadPage::looksLikeUrl);
         });
 
-        section.textField("narutoloading.download.name", "narutoloading.download.name.desc", this.fileName, value -> this.fileName = value, field -> {
+        section.textField("narutoloading.download.name", "narutoloading.download.name.desc", this.fileName.get(), this.fileName::set, field -> {
             this.nameField = field;
             field.hint("narutoloading.download.name.hint").onChange(value -> {
-                this.fileName = value;
+                this.fileName.set(value);
                 this.refreshNameWarning();
-            }).softValidator(DownloadCard::isValidName);
+            }).softValidator(DownloadPage::isValidName);
         });
 
         section.customLayout(row -> {
@@ -169,12 +158,9 @@ final class DownloadCard {
         this.downloads.state().addListener(this.stateListener);
     }
 
-    private void refreshSection() {
-        MuiSettingsSection section = this.section;
-        if (section != null) section.rebuild(this::fill);
-
-        MuiCollapsibleCard current = this.card;
-        if (current != null) current.summary(this.summary());
+    private void refreshTool() {
+        MuiSettingsSection section = this.toolSection;
+        if (section != null) section.rebuild(this::buildTool);
     }
 
     private void start(boolean video) {
@@ -262,9 +248,6 @@ final class DownloadCard {
 
         TextView logView = this.logView;
         if (logView != null) logView.setText(this.currentLog());
-
-        MuiCollapsibleCard current = this.card;
-        if (current != null) current.summary(this.summary());
     }
 
     private void publishStatus(@NotNull String text, boolean failed) {
@@ -292,13 +275,13 @@ final class DownloadCard {
 
     private @NotNull String currentLink() {
         MuiTextField field = this.linkField;
-        String text = field == null ? this.link : field.text();
+        String text = field == null ? this.link.get() : field.text();
         return text == null ? "" : text.trim();
     }
 
     private @NotNull String currentName() {
         MuiTextField field = this.nameField;
-        String text = field == null ? this.fileName : field.text();
+        String text = field == null ? this.fileName.get() : field.text();
         return text == null ? "" : text.trim();
     }
 
@@ -342,12 +325,6 @@ final class DownloadCard {
 
     private @NotNull Path outputDirectory() {
         return this.session.sourcesFolder();
-    }
-
-    private @NotNull String summary() {
-        if (!this.ytDlp.ready()) return I18n.get("narutoloading.download.summary.missing");
-        if (this.downloads.state().downloading()) return I18n.get("narutoloading.download.summary.working");
-        return I18n.get("narutoloading.download.summary.ready");
     }
 
     private static boolean looksLikeUrl(@NotNull String value) {

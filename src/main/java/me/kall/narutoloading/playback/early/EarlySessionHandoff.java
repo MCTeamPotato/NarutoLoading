@@ -6,12 +6,14 @@ import me.kall.narutoloading.core.NarutoContext;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class EarlySessionHandoff {
-    private static volatile PlaybackSession adopted;
+    private static final AtomicReference<PlaybackSession> ADOPTED = new AtomicReference<>();
 
-    private static volatile Method detachMethod;
-    private static volatile boolean detachChecked;
+    private static final AtomicReference<Method> DETACH_METHOD = new AtomicReference<>();
+    private static final AtomicBoolean DETACH_CHECKED = new AtomicBoolean();
 
     private EarlySessionHandoff() {
     }
@@ -22,7 +24,7 @@ public final class EarlySessionHandoff {
         if (session == null) return null;
 
         if (session.finished()) {
-            adopted = null;
+            ADOPTED.set(null);
             session.close();
             return null;
         }
@@ -32,13 +34,13 @@ public final class EarlySessionHandoff {
 
     public static void stop() {
         PlaybackSession session = adopt();
-        adopted = null;
+        ADOPTED.set(null);
 
         if (session != null) session.close();
     }
 
     private static @Nullable PlaybackSession adopt() {
-        PlaybackSession session = adopted;
+        PlaybackSession session = ADOPTED.get();
 
         if (session != null) return session;
 
@@ -75,21 +77,21 @@ public final class EarlySessionHandoff {
             return null;
         }
 
-        adopted = session;
+        ADOPTED.set(session);
         return session;
     }
 
     public static void detach() {
-        Method detach = detachMethod;
+        Method detach = DETACH_METHOD.get();
 
         if (detach == null) {
-            if (detachChecked) return;
-            detachChecked = true;
+            if (DETACH_CHECKED.get()) return;
+            DETACH_CHECKED.set(true);
 
             try {
                 Class<?> bridge = Class.forName("me.kall.narutoloading.agent.bootstrap.EarlyBridge", true, ClassLoader.getSystemClassLoader());
                 detach = bridge.getMethod("detach");
-                detachMethod = detach;
+                DETACH_METHOD.set(detach);
             } catch (Throwable throwable) {
                 return;
             }
